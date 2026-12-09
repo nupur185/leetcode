@@ -12,7 +12,6 @@ import '../assets/landingpage.css';
 import ThemeToggle from '../components/ThemeToggle';
 
 const BRAND = 'CodePeak';
-const PISTON_URL = 'https://emkc.org/api/v2/piston/execute';
 
 const NAV = [
   { label: 'Premium', type: 'premium' },
@@ -118,26 +117,6 @@ export default function Landingpage() {
   const [running, setRunning] = useState(false);
   const [versions, setVersions] = useState({ cpp: '10.2.0', java: '15.0.2', python: '3.10.0' });
 
-  // Grab the latest runtime versions Piston currently offers (falls back to defaults).
-  useEffect(() => {
-    axios
-      .get('https://emkc.org/api/v2/piston/runtimes')
-      .then(({ data }) => {
-        const pick = (lang, prefer) => {
-          const rs = data.filter((r) => r.language === lang);
-          if (!rs.length) return null;
-          const pref = prefer ? rs.filter((r) => r.version.startsWith(prefer)) : rs;
-          return (pref.length ? pref : rs)
-            .sort((a, b) => b.version.localeCompare(a.version, undefined, { numeric: true }))[0].version;
-        };
-        setVersions((v) => ({
-          cpp: pick('c++') || v.cpp,
-          java: pick('java') || v.java,
-          python: pick('python', '3') || v.python,
-        }));
-      })
-      .catch(() => {});
-  }, []);
 
   const scrollTo = useCallback((id) => {
     setMobileOpen(false);
@@ -164,34 +143,38 @@ export default function Landingpage() {
     setOutput(null);
   };
 
-  const runCode = async () => {
-    setRunning(true);
-    setOutput(null);
-    const lang = LANGUAGES[language];
-    try {
-      const { data } = await axios.post(PISTON_URL, {
-        language: lang.piston,
-        version: versions[language],
-        files: [{ name: lang.file, content: code }],
-        stdin,
-      });
-      const run = data.run || {};
-      const text = [run.stdout, run.stderr].filter(Boolean).join('\n').trim();
-      const isError = run.code !== 0 || !!run.stderr;
-      setOutput({ text: text || '(no output)', isError });
-      isError ? toast.error('Finished with errors') : toast.success('Ran successfully');
-    } catch (e) {
-      const msg =
-        e?.response?.status === 429
-          ? 'Rate limit reached — wait a few seconds and try again.'
-          : 'Could not reach the compiler. Check your connection.';
-      setOutput({ text: msg, isError: true });
-      toast.error(msg);
-    } finally {
-      setRunning(false);
-    }
-  };
 
+
+
+const runCode = async () => {
+  setRunning(true);
+  setOutput(null);
+
+  try {
+    const response = await axios.post(
+      `${import.meta.env.VITE_API_URL}/api/compiler/compile`,
+      {
+        language,
+        code,
+        stdin,
+      }
+    );
+
+    setOutput(response.data);
+
+  } catch (error) {
+    setOutput({
+      error:
+        error.response?.data?.error ||
+        error.message ||
+        'Code execution failed',
+    });
+  } finally {
+    setRunning(false);
+  }
+};
+
+  
   const beforeEditorMount = (monaco) => {
     monaco.editor.defineTheme('codepeak', {
       base: 'vs-dark',
@@ -467,11 +450,11 @@ export default function Landingpage() {
                     <Loader2 className="h-4 w-4 animate-spin" /> Compiling &amp; running…
                   </div>
                 ) : output ? (
-                  <pre className={`whitespace-pre-wrap ${output.isError ? 'text-rose-300' : 'text-emerald-300'}`}>
-                    {output.text}
+                  <pre className={`whitespace-pre-wrap ${output.error || output.stderr ? 'text-rose-300' : 'text-emerald-300'}`}>
+                  {output.error || output.stderr || output.stdout || 'Program executed successfully (no output).'}
                   </pre>
                 ) : (
-                  <span className="text-slate-600">// Output will appear here after you press Run.</span>
+                  <span className="text-slate-600"></span>
                 )}
               </div>
             </div>
