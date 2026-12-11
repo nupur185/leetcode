@@ -16,10 +16,27 @@ const problemSchema= new Schema({
         required: true
     },
     tags: {
+    type: [{
         type: String,
-        enum: ['array','LinkedList','graph','dp'],
-        required: true
-    },
+        enum: [
+            'array',
+            'string',
+            'linkedlist',
+            'graph',
+            'dp',
+            'tree',
+            'binary-search',
+            'backtracking',
+            'stack',
+            'queue',
+            'greedy',
+            'hash-table',
+            'sliding-window',
+            'two-pointers'
+        ]
+    }],
+    required: true
+},
     visibleTestCases: [
         {
             input: {

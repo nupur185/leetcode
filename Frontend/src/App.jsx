@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import AdminPanel from "./components/AdminPanel";
 import ProblemPage from "./pages/ProblemPage";
 import Admin from "./pages/Admin";
+import AllProblem from "./components/allproblem";
 import AdminDelete from "./components/AdminDelete";
 import AdminVideo from "./components/AdminVideo";
 import AdminUpload from "./components/AdminUpload";
@@ -52,6 +53,7 @@ function App() {
         <Route path="/problem/:problemId"  element={<ProblemPage />}></Route>
         <Route path="/payment"  element={<Payment />}></Route>
         <Route path="/landing" element={<Landingpage />}></Route>
+        <Route path="/problems" element={<AllProblem />}></Route>
       </Routes>
     </>
   )

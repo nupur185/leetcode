@@ -9,7 +9,24 @@ const problemSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   description: z.string().min(1, 'Description is required'),
   difficulty: z.enum(['easy', 'medium', 'hard']),
-  tags: z.enum(['array', 'linkedList', 'graph', 'dp']),
+  tags: z.array(
+  z.enum([
+    'array',
+    'string',
+    'linkedlist',
+    'graph',
+    'dp',
+    'tree',
+    'binary-search',
+    'backtracking',
+    'stack',
+    'queue',
+    'greedy',
+    'hash-table',
+    'sliding-window',
+    'two-pointers'
+  ])
+).min(1, 'At least one tag is required'),
   visibleTestCases: z.array(
     z.object({
       input: z.string().min(1, 'Input is required'),
@@ -140,17 +157,35 @@ function AdminPanel() {
 
               <div className="form-control w-1/2">
                 <label className="label">
-                  <span className="label-text">Tag</span>
+                  <span className="label-text font-medium">Tags</span>
                 </label>
-                <select
-                  {...register('tags')}
-                  className={`select select-bordered ${errors.tags && 'select-error'}`}
-                >
-                  <option value="array">Array</option>
-                  <option value="linkedList">Linked List</option>
-                  <option value="graph">Graph</option>
-                  <option value="dp">DP</option>
-                </select>
+                <div className="grid grid-cols-2 gap-3 p-4 border border-base-300 rounded-lg bg-base-100 max-h-56 overflow-y-auto">
+    {[
+      'array', 'string', 'linkedlist', 'graph', 'dp',
+      'tree', 'binary-search', 'backtracking', 'stack',
+      'queue', 'greedy', 'hash-table', 'sliding-window',
+      'two-pointers'
+    ].map(tag => (
+      <label
+        key={tag}
+        className="flex items-center gap-2 cursor-pointer hover:bg-base-200 p-2 rounded-md"
+      >
+        <input
+          type="checkbox"
+          value={tag}
+          {...register('tags')}
+          className="checkbox checkbox-sm checkbox-primary"
+        />
+        <span className="text-sm capitalize">{tag}</span>
+      </label>
+    ))}
+  </div>
+
+  {errors.tags && (
+    <p className="text-error text-xs mt-1">
+      {errors.tags.message}
+    </p>
+  )}
               </div>
             </div>
           </div>
