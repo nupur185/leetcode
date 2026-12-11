@@ -29,7 +29,7 @@ const createProblem= async(req,res) => {
                 return res.status(400).send(`Unsupported language: ${language}`);
             }
             const ext = extMap[lang];
-            const fileName = `index.${extMap[lang]}`;
+            const fileName =  lang === 'java' ? 'Main.java' : `index.${ext}`;
 
         for (const testCase of allTestCases) {
         try {
@@ -38,7 +38,7 @@ const createProblem= async(req,res) => {
             'https://onecompiler-apis.p.rapidapi.com/api/v1/run',
             {
               language:lang,
-              stdin: testCase.input,
+              stdin: stdin,
               files: [{ name: fileName, content: completeCode }],
             },
             {
@@ -53,7 +53,10 @@ const createProblem= async(req,res) => {
              const data = response.data;
           const stdout = data.stdout || '';
           const stderr = data.stderr || '';
-           console.log(`stdout for ${language}:`, stdout); 
+          console.log(`stdout for ${language}:`, stdout);
+          console.log(`Status for ${language}:`, data.status);
+console.log(`Stdout for ${language}:`, data.stdout);
+console.log(`Stderr for ${language}:`, data.stderr);
 
             if (data.status !== 'success' || stdout.trim() !== testCase.output.trim()) {
             const errorMsg = stderr || (data.status !== 'success' ? 'Execution error' : 'Output mismatch');
