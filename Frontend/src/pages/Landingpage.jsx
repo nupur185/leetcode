@@ -290,7 +290,7 @@ const runCode = async () => {
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
               </button>
               <button
-                onClick={() => scrollTo('explore')}
+                onClick={() => navigate('/problems')}
                 className="inline-flex items-center gap-2 rounded-xl border border-base-content/20 px-6 py-3 text-sm font-semibold text-base-content transition hover:border-base-content/40 hover:bg-base-content/5"
               >
                 <Compass className="h-4 w-4" /> Explore problems
