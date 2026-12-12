@@ -84,51 +84,205 @@ console.log(`Stderr for ${language}:`, data.stderr);
 }
 
 
-const updateProblem= async(req,res) => {
-    const {id} = req.params;
-    const {title, description, difficulty, tags, visibleTestCases, hiddenTestCases, startCode, referenceSolution, problemCreator} = req.body;
+// const updateProblem= async(req,res) => {
+//     const {id} = req.params;
+//     const {title, description, difficulty, tags, visibleTestCases, hiddenTestCases, startCode, referenceSolution, problemCreator} = req.body;
+
+//     try {
+
+//         if(!id) {return res.status(400).send("Missing Id Field");}
+//         const DsaProblem= await Problem.findById(id);
+//         if(!DsaProblem) {
+//             return res.status(404).send("ID not present in Server");
+//         }
+
+//         for(const {language, completeCode} of referenceSolution) {
+//             const languageId= getLanguageById(language);
+
+//             const submissions= visibleTestCases.map((testcase)=> ({ 
+//                 source_code: completeCode,
+//                 language_id: languageId,
+//                 stdin: testcase.input,
+//                 expected_output: testcase.output
+//             }));
+
+//             const submitResult= await submitBatch(submissions);
+//             console.log(submitResult);
+
+//             const resultToken= submitResult.map((value)=> value.token); 
+//             const testResult= await submitToken(resultToken);
+
+//             console.log(testResult);
+
+//             for(const test of testResult) {
+//                 if(test.status_id!=3) {
+//                     return res.status(400).send("Error occured");
+//                 }
+//             }
+
+//         }
+
+//         const newProblem=  await Problem.findByIdAndUpdate(id, {...req.body}, {runValidators: true, new: true});  //new, to return new document after update
+//         res.status(200).send(newProblem);
+//     }
+//     catch(err) {
+//         res.status(500).send("Error: "+err);
+//     }
+// }
+
+
+
+const updateProblem = async (req, res) => {
+    const { id } = req.params;
+
+    const {
+        title,
+        description,
+        difficulty,
+        tags,
+        visibleTestCases,
+        hiddenTestCases,
+        startCode,
+        referenceSolution
+    } = req.body;
 
     try {
 
-        if(!id) {return res.status(400).send("Missing Id Field");}
-        const DsaProblem= await Problem.findById(id);
-        if(!DsaProblem) {
+        if (!id) {
+            return res.status(400).send("Missing Id Field");
+        }
+
+        const DsaProblem = await Problem.findById(id);
+
+        if (!DsaProblem) {
             return res.status(404).send("ID not present in Server");
         }
 
-        for(const {language, completeCode} of referenceSolution) {
-            const languageId= getLanguageById(language);
+        const extMap = {
+            cpp: 'cpp',
+            python: 'py',
+            javascript: 'js',
+            java: 'java',
+            c: 'c',
+        };
 
-            const submissions= visibleTestCases.map((testcase)=> ({ 
-                source_code: completeCode,
-                language_id: languageId,
-                stdin: testcase.input,
-                expected_output: testcase.output
-            }));
+        const allTestCases = [
+            ...(visibleTestCases || []),
+            ...(hiddenTestCases || [])
+        ];
 
-            const submitResult= await submitBatch(submissions);
-            console.log(submitResult);
+        for (const { language, completeCode } of referenceSolution) {
 
-            const resultToken= submitResult.map((value)=> value.token); 
-            const testResult= await submitToken(resultToken);
+            let lang = language.toLowerCase();
 
-            console.log(testResult);
-
-            for(const test of testResult) {
-                if(test.status_id!=3) {
-                    return res.status(400).send("Error occured");
-                }
+            if (lang === 'c++' || lang === 'cpp') {
+                lang = 'cpp';
             }
 
+            if (!extMap[lang]) {
+                return res.status(400).send(`Unsupported language: ${language}`);
+            }
+
+            const ext = extMap[lang];
+
+            const fileName = lang === 'java'
+                ? 'Main.java'
+                : `index.${ext}`;
+
+            for (const testCase of allTestCases) {
+
+                try {
+
+                    const stdin = testCase.input.replace(/\\n/g, '\n');
+
+                    const response = await axios.post(
+                        'https://onecompiler-apis.p.rapidapi.com/api/v1/run',
+                        {
+                            language: lang,
+                            stdin: stdin,
+                            files: [
+                                {
+                                    name: fileName,
+                                    content: completeCode
+                                }
+                            ],
+                        },
+                        {
+                            headers: {
+                                'x-rapidapi-key': process.env.RAPIDAPI_KEY,
+                                'x-rapidapi-host': 'onecompiler-apis.p.rapidapi.com',
+                                'Content-Type': 'application/json',
+                            },
+                            timeout: 15000,
+                        }
+                    );
+
+                    const data = response.data;
+
+                    const stdout = data.stdout || '';
+                    const stderr = data.stderr || '';
+
+                    console.log(`stdout for ${language}:`, stdout);
+                    console.log(`Status for ${language}:`, data.status);
+                    console.log(`Stdout for ${language}:`, data.stdout);
+                    console.log(`Stderr for ${language}:`, data.stderr);
+
+                    if (
+                        data.status !== 'success' ||
+                        stdout.trim() !== testCase.output.trim()
+                    ) {
+
+                        const errorMsg = stderr ||
+                            (data.status !== 'success'
+                                ? 'Execution error'
+                                : 'Output mismatch');
+
+                        const testInput = testCase.isHidden
+                            ? '(hidden)'
+                            : testCase.input;
+
+                        return res.status(400).send(
+                            `Reference solution failed for ${language} on test case: ${testInput}. ${errorMsg}`
+                        );
+                    }
+
+                } catch (err) {
+
+                    return res.status(400).send(
+                        `Error running reference solution for ${language}: ${err.message}`
+                    );
+
+                }
+            }
         }
 
-        const newProblem=  await Problem.findByIdAndUpdate(id, {...req.body}, {runValidators: true, new: true});  //new, to return new document after update
-        res.status(200).send(newProblem);
+        const updatedProblem = await Problem.findByIdAndUpdate(
+            id,
+            {
+                title,
+                description,
+                difficulty,
+                tags,
+                visibleTestCases,
+                hiddenTestCases,
+                startCode,
+                referenceSolution
+            },
+            {
+                runValidators: true,
+                new: true
+            }
+        );
+
+        res.status(200).send(updatedProblem);
+
     }
-    catch(err) {
-        res.status(500).send("Error: "+err);
+    catch (err) {
+        res.status(400).send("Error: " + err);
     }
-}
+};
+
+
 
 
 const deleteProblem= async(req,res) => {
@@ -185,6 +339,58 @@ const getProblemById= async(req,res) => {
 
 }
 
+const getProblemByIdForAdmin= async(req,res) => {
+
+    const {id} = req.params;
+    try {
+
+        if(!id) return res.status(400).send("Id missing");
+
+        const getProblem= await Problem.findById(id).select('_id title description difficulty tags visibleTestCases hiddenTestCases startCode referenceSolution');
+
+        if(!getProblem) 
+            return res.status(404).send("Problem is missing");
+
+        const videos = await SolutionVideo.findOne({problemId:id});
+
+        if(videos) {
+            const responseData= {
+                ...getProblem.toObject(), 
+                secureUrl: videos.secureUrl,
+                thumbnailUrl: videos.thumbnailUrl,
+                duration: videos.duration
+            }
+            return res.status(200).send(responseData);
+        }
+
+        res.status(200).send(getProblem);
+
+    }
+    catch(err) {
+        res.status(500).send("Error: "+err);
+    }
+
+};
+
+// const getProblemByIdForAdmin = async (req, res) => {
+//   const { id } = req.params;
+
+//   try {
+//     if (!id) return res.status(400).send("Id missing");
+
+//     const getProblem = await Problem.findById(id)
+//       .select('_id title description difficulty tags visibleTestCases hiddenTestCases startCode referenceSolution');
+
+//     if (!getProblem)
+//       return res.status(404).send("Problem is missing");
+
+//     res.status(200).send(getProblem);
+//   }
+//   catch (err) {
+//     res.status(500).send("Error: " + err);
+//   }
+// };
+
 const getAllProblem= async(req,res) => {
 
     try {
@@ -240,5 +446,5 @@ const submittedProblem= async(req,res)=> {
 }
 
 
-module.exports= {createProblem,updateProblem, deleteProblem, getProblemById, getAllProblem,solvedAllProblembyUser, submittedProblem};
+module.exports= {getProblemByIdForAdmin,createProblem,updateProblem, deleteProblem, getProblemById, getAllProblem,solvedAllProblembyUser, submittedProblem};
 
