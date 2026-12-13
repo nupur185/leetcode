@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { NavLink } from "react-router";
 import { useSelector } from "react-redux";
+import { useNavigate } from 'react-router';
 import {
   LibraryBig,
   Swords,
@@ -68,6 +69,7 @@ export default function Redeem({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const { user } = useSelector((state) => state.auth);
+  const navigate = useNavigate();
 const currentCoinBalance = user?.coin ?? coinBalance;
 console.log("STORE USER:", user);
 console.log("STORE COIN:", user?.coin);
@@ -194,7 +196,7 @@ console.log("PROP COIN:", coinBalance);
             <div className="border-t border-base-300 my-4" />
 
             <button
-              onClick={() => navigateSection("All Questions")}
+              onClick={() => navigate('/')}
               className={`w-full flex items-center gap-4 px-4 py-3 rounded-lg hover:bg-base-200 transition ${
                 activeSection === "All Questions"
                   ? "bg-base-200 font-semibold"
@@ -394,32 +396,137 @@ console.log("PROP COIN:", coinBalance);
           </section>
 
           {/* EARN COINS */}
-          <section
-            id="earn-coins"
-            className="scroll-mt-24 mt-14 bg-base-100 border border-base-300 rounded-2xl p-6 sm:p-8"
-          >
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-              <div className="w-14 h-14 rounded-2xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
-                <Coins size={30} />
-              </div>
+          
+{/* EARN COINS */}
+<section
+  id="earn-coins"
+  className="scroll-mt-24 mt-14 bg-base-100 border border-base-300 rounded-2xl p-6 sm:p-8"
+>
+  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 mb-8">
+    <div className="w-14 h-14 rounded-2xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
+      <Coins size={30} />
+    </div>
 
-              <div className="flex-1">
-                <h2 className="text-xl font-bold">Earn More Coins</h2>
-                <p className="text-sm text-base-content/60 mt-1">
-                  Keep solving DSA problems and completing challenges to
-                  collect coins and unlock rewards.
-                </p>
-              </div>
+    <div className="flex-1">
+      <h2 className="text-xl sm:text-2xl font-bold">
+        How to Earn Coins?
+      </h2>
+      <p className="text-sm text-base-content/60 mt-1">
+        Earn coins by maintaining your streak and solving DSA problems.
+        The more consistent you are, the more you earn!
+      </p>
+    </div>
 
-              <button
-                onClick={() => navigateSection("All Questions")}
-                className="btn btn-outline border-amber-500 text-amber-600 hover:bg-amber-500 hover:text-white"
-              >
-                Start Practicing
-                <ArrowRight size={17} />
-              </button>
-            </div>
-          </section>
+    <button
+      onClick={() => navigate('/')}
+      className="btn btn-outline border-amber-500 text-amber-600 hover:bg-amber-500 hover:text-white"
+    >
+      Start Practicing
+      <ArrowRight size={17} />
+    </button>
+  </div>
+
+  {/* DAILY CHECK-IN */}
+  <div className="mb-8">
+    <div className="flex items-center gap-2 mb-4">
+      <span className="text-xl">🔥</span>
+      <h3 className="font-bold text-lg">Daily Check-in Rewards</h3>
+    </div>
+
+    <p className="text-sm text-base-content/60 mb-4">
+      Log in every day to earn coins. Maintain consecutive daily check-ins
+      to unlock milestone bonuses.
+    </p>
+
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      {[
+        { title: "Daily Login", reward: "+1", detail: "Every day", icon: "☀️" },
+        { title: "15-Day Streak", reward: "+2", detail: "Bonus coins", icon: "🔥" },
+        { title: "30-Day Streak", reward: "+3", detail: "Bonus coins", icon: "🏆" },
+        { title: "365-Day Streak", reward: "+10", detail: "Bonus coins", icon: "👑" },
+      ].map((item) => (
+        <div
+          key={item.title}
+          className="bg-base-200/70 border border-base-300 rounded-xl p-5"
+        >
+          <div className="text-2xl mb-3">{item.icon}</div>
+          <h4 className="font-semibold">{item.title}</h4>
+          <p className="text-xs text-base-content/50 mt-1">{item.detail}</p>
+          <div className="flex items-center gap-1.5 mt-4 text-amber-600 font-extrabold text-xl">
+            <Coins size={19} />
+            {item.reward}
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <div className="divider" />
+
+  {/* PROBLEM SOLVING */}
+  <div className="mt-7">
+    <div className="flex items-center gap-2 mb-4">
+      <BookOpen size={21} className="text-emerald-600" />
+      <h3 className="font-bold text-lg">Problem Solving Rewards</h3>
+    </div>
+
+    <p className="text-sm text-base-content/60 mb-4">
+      Solve a problem successfully for the first time and earn coins
+      based on its difficulty.
+    </p>
+
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {[
+        {
+          title: "Easy",
+          reward: "+1",
+          color: "text-green-600",
+          bg: "bg-green-500/10",
+        },
+        {
+          title: "Medium",
+          reward: "+2",
+          color: "text-yellow-600",
+          bg: "bg-yellow-500/10",
+        },
+        {
+          title: "Hard",
+          reward: "+3",
+          color: "text-red-500",
+          bg: "bg-red-500/10",
+        },
+      ].map((item) => (
+        <div
+          key={item.title}
+          className={`rounded-xl border border-base-300 p-5 ${item.bg}`}
+        >
+          <h4 className={`font-bold ${item.color}`}>{item.title}</h4>
+          <div className="flex items-center gap-1.5 mt-3 text-amber-600 font-extrabold text-2xl">
+            <Coins size={21} />
+            {item.reward}
+          </div>
+          <p className="text-xs text-base-content/60 mt-2">
+            First accepted submission
+          </p>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  {/* IMPORTANT RULES */}
+  <div className="mt-8 bg-base-200/70 rounded-xl p-5">
+    <h3 className="font-bold mb-3">Important Rules</h3>
+    <ul className="space-y-2 text-sm text-base-content/70">
+      <li>✓ Daily check-in rewards are available only once per day.</li>
+      <li>✓ Missing a day resets your consecutive streak to day 1.</li>
+      <li>✓ Streak milestone bonuses are awarded on reaching the milestone.</li>
+      <li>✓ Problem-solving coins are awarded only after all test cases pass.</li>
+      <li>✓ Each problem can earn you coins only once.</li>
+      <li>✗ Wrong answers and failed submissions do not earn coins.</li>
+    </ul>
+  </div>
+</section>
+
 
           {/* ORDERS */}
           <section
