@@ -63,6 +63,11 @@ const authSlice = createSlice({
     error: null
   },
   reducers: {
+    updateCoinBalance: (state, action) => {
+    if (state.user) {
+      state.user.coin = action.payload;
+    }
+  }
   },
   extraReducers: (builder) => {
     builder
@@ -139,4 +144,5 @@ const authSlice = createSlice({
   }
 });
 
+export const { updateCoinBalance } = authSlice.actions;
 export default authSlice.reducer;

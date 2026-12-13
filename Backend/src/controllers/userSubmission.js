@@ -138,23 +138,44 @@ const allTestCases = [...problem.visibleTestCases, ...problem.hiddenTestCases];
     submittedResult.testCasesPassed= testCasesPassed;
 
     await submittedResult.save();
+    let coinsEarned = 0;
+let isFirstSolve = false;
 
-    if (status === 'accepted') {
-      if (!req.result.problemSolved.includes(problemId)) {
-        req.result.problemSolved.push(problemId);
-        await req.result.save();
-      }
-    }
+if (status === 'accepted') {
+  if (!req.result.problemSolved.some(id => id.toString() === problemId.toString())) {
+
+    isFirstSolve = true;
+
+    const rewardCoins = {
+      easy: 1,
+      medium: 2,
+      hard: 3
+    };
+    coinsEarned = rewardCoins[problem.difficulty];
+
+    await User.findByIdAndUpdate(userId, {
+      $addToSet: { problemSolved: problemId },
+      $inc: { coin: coinsEarned }
+    });
+
+  }
+  console.log("hm");
+}
 
     // 5. Response bhejo
     const accepted = status === 'accepted';
-    res.status(201).json({
-      accepted,
-      totalTestCases: submittedResult.testCasesTotal,
-      passedTestCases: testCasesPassed,
-      runtime,
-      memory
-    });
+    const updatedUser = await User.findById(userId).select("-password");
+
+res.status(201).json({
+  accepted,
+  totalTestCases: submittedResult.testCasesTotal,
+  passedTestCases: testCasesPassed,
+  runtime,
+  memory,
+  isFirstSolve,
+  coinsEarned,
+  coinBalance: updatedUser.coin
+});
 
 
     }
@@ -191,7 +212,7 @@ const runCode= async (req,res)=> {
          let testCasesPassed = 0;
     let runtime = 0;
     let memory = 0;
-     let overallStatus = true;
+    let overallStatus = true;
     const testResults = [];
     let errorMessage = null;
 

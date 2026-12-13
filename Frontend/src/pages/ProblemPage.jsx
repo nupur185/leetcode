@@ -6,6 +6,8 @@ import axiosClient from "../utils/axiosClient";
 import SubmissionHistory from '../components/SubmissionHistory';
 import ChatAi from '../components/ChatAi';
 import Editorial from '../components/Editorial';
+import { useDispatch } from "react-redux";
+import { updateCoinBalance } from "../authSlice";
 
 const langMap = {
         cpp: 'c++',
@@ -14,6 +16,7 @@ const langMap = {
 };
 
 const ProblemPage = () => {
+  const dispatch = useDispatch();
   const [problem, setProblem] = useState(null);
   const [selectedLanguage, setSelectedLanguage] = useState('javascript');
   const [code, setCode] = useState('');
@@ -110,6 +113,9 @@ const ProblemPage = () => {
       });
 
        setSubmitResult(response.data);
+       if (response.data.isFirstSolve && response.data.coinsEarned > 0) {
+  dispatch(updateCoinBalance(response.data.coinBalance));
+}
        setLoading(false);
        setActiveRightTab('result');
       
