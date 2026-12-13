@@ -16,13 +16,13 @@ function Login() {
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { isAuthenticated, loading, error } = useSelector((state) => state.auth);
-
+  const { user, checkIn, isAuthenticated, loading, error } = useSelector((state) => state.auth);
   const {register, handleSubmit, formState: { errors }} = useForm({ resolver: zodResolver(signupSchema) });
 
   useEffect(() => {
-    if (isAuthenticated) {navigate('/');}
-  }, [isAuthenticated, navigate]);
+    if (isAuthenticated) {
+      navigate('/');}
+  }, [isAuthenticated, user, checkIn, navigate]);
 
   const onSubmit = (data) => {
     dispatch(loginUser(data));

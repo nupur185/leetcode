@@ -16,6 +16,7 @@ import AdminUpdate from "./components/AdminUpdate";
 import UpdateProblem from "./components/UpdateProblem";
 import Payment from "./pages/Payment";
 import Landingpage from "./pages/Landingpage";
+import Redeem from "./pages/redeem";
 
 function App() {
 
@@ -58,6 +59,7 @@ function App() {
         <Route path="/payment"  element={<Payment />}></Route>
         <Route path="/landing" element={<Landingpage />}></Route>
         <Route path="/problems" element={<AllProblem />}></Route>
+        <Route path="/redeem" element={isAuthenticated? <Redeem /> : <Signup></Signup>}></Route>
       </Routes>
     </>
   )
