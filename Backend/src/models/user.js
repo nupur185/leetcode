@@ -1,6 +1,40 @@
 const mongoose= require('mongoose');
 const {Schema} = mongoose;
 
+const orderSchema = new Schema({
+    productName: {
+        type: String,
+        required: true
+    },
+    productType: {
+        type: String,
+        required: true
+    },
+    quantity: {
+        type: Number,
+        required: true,
+        min: 1,
+        max: 3
+    },
+    coinsUsed: {
+        type: Number,
+        required: true
+    },
+    status: {
+        type: String,
+        enum: ['ordered', 'dispatched', 'received'],
+        default: 'ordered'
+    },
+    orderedAt: {
+        type: Date,
+        default: Date.now
+    },
+    receivedAt: {
+        type: Date,
+        default: null
+    }
+});
+
 const userSchema= new Schema({
     firstName: {
         type:String,
@@ -41,7 +75,28 @@ const userSchema= new Schema({
     password: {
         type: String,
         required: true
-    }
+    },
+    coin: {
+    type: Number,
+    default: 0,
+    min: 0
+    },
+    badges: {
+    type: [String],
+    default: []
+    },
+    orders: {
+    type: [orderSchema],
+    default: []
+    },
+    lastCheckInDate: {
+  type: Date,
+  default: null
+},
+currentStreak: {
+  type: Number,
+  default: 0
+}
 },{
     timestamps: true
 });

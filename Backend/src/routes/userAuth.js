@@ -12,11 +12,21 @@ authRouter.post('/logout',userMiddleware,logout);
 authRouter.post('/admin/register',adminMiddleware,adminRegister);
 authRouter.delete('/deleteProfile', userMiddleware, deleteProfile);
 authRouter.get('/check',userMiddleware, (req,res) => {
+    const user = req.result;
     const reply= {
-        firstName: req.result.firstName,
-        emailId: req.result.emailId,
-        _id: req.result._id,
-        role: req.result.role
+        _id: user._id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        emailId: user.emailId,
+        age: user.age,
+        role: user.role,
+        problemSolved: user.problemSolved,
+        coin: user.coin,
+        badges: user.badges,
+        orders: user.orders,
+        currentStreak: user.currentStreak,
+        lastCheckInDate: user.lastCheckInDate,
+        createdAt: user.createdAt
     }
     res.status(200).json({
         user: reply,

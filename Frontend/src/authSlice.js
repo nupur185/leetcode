@@ -18,7 +18,10 @@ export const loginUser = createAsyncThunk(
   async (credentials, { rejectWithValue }) => {
     try {
       const response = await axiosClient.post('/user/login', credentials);
-      return response.data.user;
+      return {
+      user: response.data.user,
+      checkIn: response.data.checkIn
+    }; 
     } catch (error) {
       return rejectWithValue(error);
     }
@@ -54,6 +57,7 @@ const authSlice = createSlice({
   name: 'auth',
   initialState: {
     user: null,
+    checkIn: null,
     isAuthenticated: false,
     loading: false,
     error: null
@@ -86,8 +90,9 @@ const authSlice = createSlice({
       })
       .addCase(loginUser.fulfilled, (state, action) => {
         state.loading = false;
-        state.isAuthenticated = !!action.payload;
-        state.user = action.payload;
+        state.isAuthenticated = !!action.payload.user;
+        state.user = action.payload.user;
+        state.checkIn = action.payload.checkIn;
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.loading = false;
@@ -121,6 +126,7 @@ const authSlice = createSlice({
       .addCase(logoutUser.fulfilled, (state) => {
         state.loading = false;
         state.user = null;
+        state.checkIn = null;
         state.isAuthenticated = false;
         state.error = null;
       })
