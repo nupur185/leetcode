@@ -11,6 +11,7 @@ const aiRouter= require("./routes/aiChatting");
 const cors= require('cors');
 const videoRouter = require('./routes/videoCreator');
 const compilerRoutes = require('./routes/compileroute.js');
+const productsRouter = require('./routes/productroute.js');
 
 
 //for payment--------------------------------
@@ -109,6 +110,7 @@ app.use('/submission',submitRouter);
 app.use('/ai',aiRouter);
 app.use("/video",videoRouter);
 app.use('/api/compiler', compilerRoutes);
+app.use('/store', productsRouter);
 
 const initializeConnection= async()=> {
     try {
