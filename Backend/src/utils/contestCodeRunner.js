@@ -44,7 +44,7 @@ console.log("CODE:", code);
                         stdin: test.input.replace(/\\n/g, '\n'),
                         files: [
                             {
-                                name: `index.${ext}`,
+                                name: language === 'java' ? 'Main.java' : `index.${ext}`,
                                 content: code
                             }
                         ]
