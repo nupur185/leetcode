@@ -16,7 +16,7 @@ import AdminUpdate from "./components/AdminUpdate";
 import UpdateProblem from "./components/UpdateProblem";
 import Payment from "./pages/Payment";
 import Landingpage from "./pages/Landingpage";
-import Redeem from "./pages/redeem";
+import Redeem from "./pages/Redeem";
 import ContestDetails from "./pages/ContestDetails";
 import ContestPlay from "./pages/ContestPlay";
 import ContestResult from './pages/ContestResult';
