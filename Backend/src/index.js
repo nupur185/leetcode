@@ -12,6 +12,9 @@ const cors= require('cors');
 const videoRouter = require('./routes/videoCreator');
 const compilerRoutes = require('./routes/compileroute.js');
 const productsRouter = require('./routes/productroute.js');
+const contestRouter = require('./routes/contestRoutes');
+const { generateContests } = require('./utils/contestGenerator');
+const {initializeContestScheduler} = require('./utils/contestScheduler');
 
 
 //for payment--------------------------------
@@ -21,7 +24,7 @@ const Joi = require('joi');
 //-----------------------------------------
 
 app.use(cors({
-    origin: 'https://leetcode-frontend-blkw.onrender.com',
+    origin: process.env.BASEURL,
     credentials: true
 }))
 
@@ -103,7 +106,6 @@ app.post('/verify', async(req,res)=> {
 //  ----------------------------------------------------------------------------------
 
 app.use(cookieparser());
-
 app.use('/user',authRouter);
 app.use('/problem',problemRouter);
 app.use('/submission',submitRouter);
@@ -111,11 +113,14 @@ app.use('/ai',aiRouter);
 app.use("/video",videoRouter);
 app.use('/api/compiler', compilerRoutes);
 app.use('/store', productsRouter);
+app.use('/contest', contestRouter);
 
 const initializeConnection= async()=> {
     try {
         await Promise.all([main(),redisClient.connect()]);
         console.log("DB Connected");
+await initializeContestScheduler();
+// await generateContests();
         app.listen((process.env.PORT || 3000),()=>{
         console.log('listening at port ');
         })
