@@ -386,10 +386,10 @@ console.log("FIRST PROBLEM:", data.questions?.[0]?.problem);
     const currentResult = results[problemId];
 
     return (
-        <div className="min-h-screen bg-base-100 text-base-content flex flex-col">
+        <div className="h-screen overflow-hidden bg-base-100 text-base-content flex flex-col">
 
             {/* Header */}
-            <header className="h-16 px-4 md:px-6 border-b border-base-300 flex items-center justify-between gap-3">
+            <header className="h-16 shrink-0 px-4 md:px-6 border-b border-base-300 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                     <h1 className="font-bold text-lg truncate">
                         {contest.title}
@@ -422,7 +422,7 @@ console.log("FIRST PROBLEM:", data.questions?.[0]?.problem);
             </header>
 
 {/* Mobile Problem / Code Switcher */}
-<div className="lg:hidden grid grid-cols-2 gap-2 p-2 border-b border-base-300 bg-base-100">
+<div className="lg:hidden shrink-0 grid grid-cols-2 gap-2 p-2 border-b border-base-300 bg-base-100">
     <button
         onClick={() => setActiveMobileView("problem")}
         className={`btn btn-sm ${
@@ -461,16 +461,16 @@ console.log("FIRST PROBLEM:", data.questions?.[0]?.problem);
             )}
 
             {/* Main layout */}
-            <div className="flex flex-1 min-h-0 flex-col lg:flex-row">
+            <div className="flex flex-1 min-h-0 overflow-hidden flex-col lg:flex-row">
 
                 {/* Left panel */}
                 <aside
-    className={`w-full lg:w-[42%] border-r border-base-300 flex-col min-h-0 ${
+    className={`w-full lg:w-[42%] border-r border-base-300 flex-col min-h-0 overflow-hidden ${
         activeMobileView === "problem" ? "flex" : "hidden"
     } lg:flex`}
 >
                     {/* Question navigation */}
-                    <div className="flex gap-2 p-3 border-b border-base-300 overflow-x-auto">
+                    <div className="flex shrink-0 gap-2 p-3 border-b border-base-300 overflow-x-auto">
                         {questions.map((question, index) => {
                             const result = results[question.problemId];
 
@@ -492,7 +492,7 @@ console.log("FIRST PROBLEM:", data.questions?.[0]?.problem);
                     </div>
 
                     {/* Description tabs */}
-                    <div className="tabs tabs-bordered px-3">
+                    <div className="tabs tabs-bordered px-3 shrink-0">
                         <button
                             className={`tab ${activeTab === "description" ? "tab-active" : ""}`}
                             onClick={() => setActiveTab("description")}
@@ -508,7 +508,7 @@ console.log("FIRST PROBLEM:", data.questions?.[0]?.problem);
                         </button>
                     </div>
 
-                    <div className="p-4 overflow-y-auto flex-1">
+                    <div className="p-4 overflow-y-auto flex-1 min-h-0">
                         {activeTab === "description" ? (
                             <>
                                 <h2 className="text-xl font-bold mb-2">
@@ -619,11 +619,11 @@ console.log("FIRST PROBLEM:", data.questions?.[0]?.problem);
 
                 {/* Right panel - Editor */}
         <section
-    className={`flex-1 flex-col min-h-[500px] ${
+    className={`flex-1 min-w-0 flex-col min-h-0 overflow-hidden ${
         activeMobileView === "code" ? "flex" : "hidden"
     } lg:flex`}
 >
-                    <div className="h-14 px-4 border-b border-base-300 flex items-center justify-between gap-3">
+                    <div className="h-14 shrink-0 px-4 border-b border-base-300 flex items-center justify-between gap-3">
                         <select
                             className="select select-bordered select-sm"
                             value={selectedLanguage}
@@ -654,7 +654,7 @@ console.log("FIRST PROBLEM:", data.questions?.[0]?.problem);
                         </button>
                     </div>
 
-                    <div className="h-[55vh] min-h-[400px] lg:flex-1 lg:h-auto lg:min-h-[400px]">
+                    <div className="flex-1 min-h-0 overflow-hidden">
                             <Editor
                             height="100%"
                             language={
@@ -676,7 +676,7 @@ console.log("FIRST PROBLEM:", data.questions?.[0]?.problem);
                         />
                     </div>
 
-                    <div className="h-12 border-t border-base-300 px-4 flex items-center justify-between text-xs text-base-content/60">
+                    <div className="h-12 shrink-0 border-t border-base-300 px-4 flex items-center justify-between text-xs text-base-content/60">
                         <span>
                             {currentResult
                                 ? `Last result: ${currentResult.status}`
