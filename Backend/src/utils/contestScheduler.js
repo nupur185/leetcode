@@ -4,7 +4,82 @@ const { generateContests, generateContest } = require('./contestGenerator');
 const { finalizeContest } = require('./contestFinalizer');
 
 const scheduledTimers = new Map();
+const scheduledStartTimers = new Map();
+
 const processingContests = new Set();
+const processingStarts = new Set();
+
+// Schedule contest start
+const scheduleContestStart = (contest) => {
+    const contestId = contest._id.toString();
+
+    if (scheduledStartTimers.has(contestId)) {
+        clearTimeout(scheduledStartTimers.get(contestId));
+    }
+
+    const delay = new Date(contest.startTime).getTime() - Date.now();
+
+    if (delay <= 0) {
+        handleContestStart(contestId);
+        return;
+    }
+
+    const timer = setTimeout(() => {
+        handleContestStart(contestId);
+    }, delay);
+
+    scheduledStartTimers.set(contestId, timer);
+};
+
+// Handle contest start
+const handleContestStart = async (contestId) => {
+    if (processingStarts.has(contestId)) return;
+
+    processingStarts.add(contestId);
+    scheduledStartTimers.delete(contestId);
+
+    try {
+        const contest = await Contest.findById(contestId);
+
+        if (!contest || contest.status !== 'upcoming') return;
+
+        const now = Date.now();
+        const startTime = new Date(contest.startTime).getTime();
+        const endTime = new Date(contest.endTime).getTime();
+
+        if (now < startTime) {
+            scheduleContestStart(contest);
+            return;
+        }
+
+        // Contest has already ended; do not mark it live.
+        if (now >= endTime) return;
+
+        await Contest.updateOne(
+            {
+                _id: contestId,
+                status: 'upcoming'
+            },
+            {
+                $set: { status: 'live' }
+            }
+        );
+
+        console.log(`Contest is now LIVE: ${contest.title}`);
+
+    } catch (error) {
+        console.error('Contest start processing failed:', error);
+
+        const retryTimer = setTimeout(() => {
+            handleContestStart(contestId);
+        }, 30000);
+
+        scheduledStartTimers.set(contestId, retryTimer);
+
+    } finally {
+        processingStarts.delete(contestId);
+    }
+};
 
 // Schedule contest finalization
 const scheduleContestEnd = (contest) => {
@@ -28,6 +103,12 @@ const scheduleContestEnd = (contest) => {
     scheduledTimers.set(contestId, timer);
 };
 
+// Schedule both start and end
+const scheduleContest = (contest) => {
+    scheduleContestStart(contest);
+    scheduleContestEnd(contest);
+};
+
 // Retry generating the next contest independently
 const scheduleNextContestRetry = (contestType) => {
     const retryKey = `next:${contestType}`;
@@ -49,8 +130,6 @@ const generateAndScheduleNextContest = async (contestType) => {
     try {
         let nextContest = await generateContest(contestType);
 
-        // If generation returns null, check whether the next contest
-        // already exists in the database.
         if (!nextContest) {
             nextContest = await Contest.findOne({
                 contestType,
@@ -60,7 +139,7 @@ const generateAndScheduleNextContest = async (contestType) => {
         }
 
         if (nextContest) {
-            scheduleContestEnd(nextContest);
+            scheduleContest(nextContest);
         } else {
             console.log(`Next ${contestType} contest not found. Retrying...`);
             scheduleNextContestRetry(contestType);
@@ -74,9 +153,7 @@ const generateAndScheduleNextContest = async (contestType) => {
 
 // Handle contest end
 const handleContestEnd = async (contestId) => {
-    if (processingContests.has(contestId)) {
-        return;
-    }
+    if (processingContests.has(contestId)) return;
 
     processingContests.add(contestId);
     scheduledTimers.delete(contestId);
@@ -84,11 +161,8 @@ const handleContestEnd = async (contestId) => {
     try {
         const contest = await Contest.findById(contestId);
 
-        if (!contest) {
-            return;
-        }
+        if (!contest) return;
 
-        // Do not finalize before the actual end time
         if (Date.now() < new Date(contest.endTime).getTime()) {
             scheduleContestEnd(contest);
             return;
@@ -96,19 +170,15 @@ const handleContestEnd = async (contestId) => {
 
         const contestType = contest.contestType;
 
-        // Save leaderboard and clean up old contest data
         await finalizeContest(contest);
 
         console.log(`Contest ended: ${contestType}`);
 
-        // Generate next contest independently.
-        // If this fails, it will retry without needing the old contest.
         await generateAndScheduleNextContest(contestType);
 
     } catch (error) {
         console.error('Contest end processing failed:', error);
 
-        // Retry finalization after 30 seconds
         const retryTimer = setTimeout(() => {
             handleContestEnd(contestId);
         }, 30000);
@@ -123,7 +193,6 @@ const handleContestEnd = async (contestId) => {
 // Initialize scheduler when server starts
 const initializeContestScheduler = async () => {
     try {
-        // Ensure initial contests exist
         await generateContests();
 
         const contests = await Contest.find({
@@ -136,7 +205,7 @@ const initializeContestScheduler = async () => {
             if (endTime <= Date.now()) {
                 await handleContestEnd(contest._id.toString());
             } else {
-                scheduleContestEnd(contest);
+                scheduleContest(contest);
             }
         }
 
@@ -149,5 +218,6 @@ const initializeContestScheduler = async () => {
 
 module.exports = {
     initializeContestScheduler,
+    scheduleContestStart,
     scheduleContestEnd
 };
