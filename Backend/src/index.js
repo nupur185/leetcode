@@ -14,9 +14,7 @@ const compilerRoutes = require('./routes/compileroute.js');
 const productsRouter = require('./routes/productroute.js');
 const contestRouter = require('./routes/contestRoutes');
 const { generateContests } = require('./utils/contestGenerator');
-const {
-    initializeContestScheduler
-} = require('./utils/contestScheduler');const productsRouter = require('./routes/productroute.js');
+const {initializeContestScheduler} = require('./utils/contestScheduler');
 
 
 //for payment--------------------------------
