@@ -17,6 +17,11 @@ import UpdateProblem from "./components/UpdateProblem";
 import Payment from "./pages/Payment";
 import Landingpage from "./pages/Landingpage";
 import Redeem from "./pages/redeem";
+import ContestDetails from "./pages/ContestDetails";
+import ContestPlay from "./pages/ContestPlay";
+import ContestResult from './pages/ContestResult';
+import ContestLeaderboard from "./pages/ContestLeaderboard";
+
 
 function App() {
 
@@ -60,6 +65,34 @@ function App() {
         <Route path="/landing" element={<Landingpage />}></Route>
         <Route path="/problems" element={<AllProblem />}></Route>
         <Route path="/redeem" element={isAuthenticated? <Redeem /> : <Signup></Signup>}></Route>
+        <Route
+    path="/contest/:contestId"
+    element={isAuthenticated ? <ContestDetails /> : <Navigate to="/login" />}
+/>
+<Route
+    path="/contest/:contestId/play"
+    element={
+        isAuthenticated
+            ? <ContestPlay />
+            : <Navigate to="/login" />
+    }
+/>
+<Route
+    path="/contest/history/:contestKey/my-result"
+    element={
+        isAuthenticated
+            ? <ContestResult />
+            : <Navigate to="/login" />
+    }
+/>
+<Route
+    path="/contest/history/:contestKey/leaderboard"
+    element={
+        isAuthenticated
+            ? <ContestLeaderboard />
+            : <Navigate to="/login" />
+    }
+/>
       </Routes>
     </>
   )

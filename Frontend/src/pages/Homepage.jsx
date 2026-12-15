@@ -34,6 +34,8 @@ import axiosClient from '../utils/axiosClient';
 import { logoutUser } from '../authSlice';
 import ThemeToggle from '../components/ThemeToggle';
 import { useNavigate } from 'react-router';
+import Quest from '../components/Quest';
+import MyPlaygrounds from '../components/MyPlaygrounds';
 
 function Homepage() {
   const dispatch = useDispatch();
@@ -609,7 +611,11 @@ const allTags = useMemo(() => {
               </p>
             </div>
 
-            {isProblemSection ? (
+{activeSection === 'Quest' ? (
+  <Quest />
+) : activeSection === 'My Playgrounds' ? (
+    <MyPlaygrounds />
+) : isProblemSection ? (
               <>
                 {/* FILTERS */}
                 <section className="flex flex-wrap items-center gap-3 mb-6">
