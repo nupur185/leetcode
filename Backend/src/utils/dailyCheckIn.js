@@ -22,7 +22,7 @@ const dailyCheckIn = async (userId) => {
     const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
 
     const user = await User.findById(userId).select(
-        "lastCheckInDate currentStreak coin"
+        "lastCheckInDate currentStreak coin longestStreak"
     );
 
     if (!user) {
@@ -50,6 +50,11 @@ const dailyCheckIn = async (userId) => {
         ? user.currentStreak + 1
         : 1;
 
+    const longestStreak = Math.max(
+    user.longestStreak || 0,
+    streak
+);
+
     let bonusCoins = 0;
 
     if (streak % 15 === 0) bonusCoins += 2;
@@ -69,7 +74,8 @@ const dailyCheckIn = async (userId) => {
         {
             $set: {
                 lastCheckInDate: today,
-                currentStreak: streak
+                currentStreak: streak,
+                longestStreak
             },
             $inc: {
                 coin: totalCoins
@@ -81,7 +87,7 @@ const dailyCheckIn = async (userId) => {
     // Another login updated the check-in first
     if (!updatedUser) {
         const latestUser = await User.findById(userId).select(
-            "lastCheckInDate currentStreak coin"
+            "lastCheckInDate currentStreak coin longestStreak"
         );
 
         return {

@@ -89,6 +89,10 @@ const userSchema= new Schema({
     type: [orderSchema],
     default: []
     },
+    longestStreak: {
+    type: Number,
+    default: 0
+},
     lastCheckInDate: {
   type: Date,
   default: null
