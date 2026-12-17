@@ -36,6 +36,7 @@ import ThemeToggle from '../components/ThemeToggle';
 import { useNavigate } from 'react-router';
 import Quest from '../components/Quest';
 import MyPlaygrounds from '../components/MyPlaygrounds';
+import ProgressDashboard from '../components/ProgressDashboard';
 
 function Homepage() {
   const dispatch = useDispatch();
@@ -455,7 +456,7 @@ const allTags = useMemo(() => {
                       className="bg-base-200 hover:bg-base-300 rounded-xl p-3 flex flex-col items-center gap-2 transition"
                     >
                       <ChartNoAxesCombined size={27} className="text-green-500" />
-                      <span className="text-xs">Progress</span>
+                      <span className="text-xs">Progress Dashboard</span>
                     </button>
 
                     <button
@@ -612,9 +613,11 @@ const allTags = useMemo(() => {
             </div>
 
 {activeSection === 'Quest' ? (
-  <Quest />
+    <Quest />
 ) : activeSection === 'My Playgrounds' ? (
     <MyPlaygrounds />
+) : activeSection === 'Progress' ? (
+    <ProgressDashboard />
 ) : isProblemSection ? (
               <>
                 {/* FILTERS */}

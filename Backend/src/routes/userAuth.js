@@ -4,6 +4,7 @@ const adminMiddleware= require('../middleware/adminMiddleware');
 const authRouter= express.Router();
 const {register,login,logout, adminRegister, deleteProfile}= require('../controllers/userAuthent');
 const userMiddleware = require('../middleware/userMiddleware');
+const { getUserProgress } = require('../controllers/userProgress');
 
 authRouter.post('/register',register);
 authRouter.post('/login', login);
@@ -25,6 +26,7 @@ authRouter.get('/check',userMiddleware, (req,res) => {
         badges: user.badges,
         orders: user.orders,
         currentStreak: user.currentStreak,
+        longestStreak: user.longestStreak,
         lastCheckInDate: user.lastCheckInDate,
         createdAt: user.createdAt
     }
@@ -32,6 +34,7 @@ authRouter.get('/check',userMiddleware, (req,res) => {
         user: reply,
         message: "Valid User"
     })
-})
+});
+authRouter.get('/progress', userMiddleware, getUserProgress);
 
 module.exports= authRouter;

@@ -63,6 +63,7 @@ const updatedUser = await User.findById(user._id)
             coin: updatedUser.coin,
             badges: updatedUser.badges,
             orders: updatedUser.orders,
+            longestStreak: updatedUser.longestStreak,
             currentStreak: updatedUser.currentStreak,
             lastCheckInDate: updatedUser.lastCheckInDate,
             createdAt: updatedUser.createdAt
