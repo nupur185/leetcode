@@ -100,7 +100,13 @@ const userSchema= new Schema({
 currentStreak: {
   type: Number,
   default: 0
-}
+},
+favourites: [
+    {
+        type: Schema.Types.ObjectId,
+        ref: 'problem'
+    }
+]
 },{
     timestamps: true
 });

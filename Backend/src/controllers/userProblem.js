@@ -445,6 +445,71 @@ const submittedProblem= async(req,res)=> {
     }
 }
 
+const toggleFavourite = async (req, res) => {
+    try {
+        const userId = req.result._id;
+        const { problemId } = req.params;
 
-module.exports= {getProblemByIdForAdmin,createProblem,updateProblem, deleteProblem, getProblemById, getAllProblem,solvedAllProblembyUser, submittedProblem};
+        const problem = await Problem.findById(problemId);
+
+        if (!problem) {
+            return res.status(404).json({
+                success: false,
+                message: 'Problem not found'
+            });
+        }
+
+        const user = await User.findById(userId);
+
+        const isFavourite = user.favourites.some(
+            id => id.toString() === problemId
+        );
+
+        if (isFavourite) {
+            user.favourites = user.favourites.filter(
+                id => id.toString() !== problemId
+            );
+        } else {
+            user.favourites.push(problemId);
+        }
+
+        await user.save();
+        return res.status(200).json({
+            success: true,
+            isFavourite: !isFavourite,
+            favourites: user.favourites,
+            message: isFavourite
+                ? 'Removed from favourites'
+                : 'Added to favourites'
+        });
+         } catch (err) {
+        res.status(500).json({
+            success: false,
+            message: err.message
+        });
+    }
+};
+
+const getFavourites = async (req, res) => {
+    try {
+        const user = await User.findById(req.result._id)
+            .populate({
+                path: 'favourites',
+                select: '_id title difficulty tags'
+            });
+
+        res.status(200).json({
+            success: true,
+            favourites: user.favourites
+        });
+
+    } catch (err) {
+        res.status(500).json({
+            success: false,
+            message: err.message
+        });
+    }
+};
+
+module.exports= {getProblemByIdForAdmin,createProblem,updateProblem, deleteProblem, getProblemById, getAllProblem,solvedAllProblembyUser, submittedProblem, toggleFavourite, getFavourites};
 

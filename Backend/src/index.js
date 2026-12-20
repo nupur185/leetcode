@@ -15,7 +15,7 @@ const productsRouter = require('./routes/productroute.js');
 const contestRouter = require('./routes/contestRoutes');
 const { generateContests } = require('./utils/contestGenerator');
 const {initializeContestScheduler} = require('./utils/contestScheduler');
-
+const noteRouter = require('./routes/noteRouter');
 
 //for payment--------------------------------
 const crypto= require('crypto');
@@ -114,6 +114,7 @@ app.use("/video",videoRouter);
 app.use('/api/compiler', compilerRoutes);
 app.use('/store', productsRouter);
 app.use('/contest', contestRouter);
+app.use('/notes', noteRouter);
 
 const initializeConnection= async()=> {
     try {

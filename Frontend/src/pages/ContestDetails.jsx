@@ -1,6 +1,6 @@
 
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useLocation } from 'react-router';
 import axiosClient from '../utils/axiosClient';
 import {
     CalendarDays,
@@ -31,6 +31,7 @@ const formatTime = (date) =>
 function ContestDetails() {
     const { contestId } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [contest, setContest] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -107,11 +108,17 @@ function ContestDetails() {
         <div className="w-full max-w-5xl mx-auto space-y-7 pb-10">
 
             <button
-                onClick={() => navigate('/')}
+                onClick={() =>  {
+        navigate('/', {
+            state: {
+                activeSection: location.state?.fromSection || 'My Playgrounds'
+            }
+        });
+    }}
                 className="btn btn-ghost btn-sm"
             >
                 <ArrowLeft size={17} />
-                Back to My Playgrounds
+                Back 
             </button>
 
             {/* Header */}
