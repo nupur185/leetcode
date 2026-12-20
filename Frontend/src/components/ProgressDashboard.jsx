@@ -57,6 +57,10 @@ const solvePercentage = progress.problemStats.totalProblems
     )
     : 0;
 
+const contestStreak = progress.streakStats.contestParticipationStreak ?? 0;
+const contestStreakProgress = contestStreak % 28;
+const daysRemaining = 28 - contestStreakProgress;
+
 return (
     <div className="space-y-6">
 
@@ -250,7 +254,7 @@ return (
 </div>
 
 {/* Coins and Streak */}
-<section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+<section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
 
     {/* Coin Balance */}
     <div className="bg-base-100 border border-base-300 rounded-2xl p-5">
@@ -289,6 +293,41 @@ return (
             </span>
         </p>
     </div>
+
+    {/* Contest Participation Streak */}
+<div className="bg-base-100 border border-base-300 rounded-2xl p-5">
+    <p className="text-sm text-base-content/60">
+        Contest Participation Streak
+    </p>
+
+    <p className="text-3xl font-bold mt-2">
+        {contestStreak}
+        <span className="text-sm font-medium ml-2 text-base-content/60">
+            days
+        </span>
+    </p>
+
+    <div className="mt-4">
+        <div className="flex justify-between text-xs mb-2">
+            <span className="text-base-content/60">
+                Next +50 coins
+            </span>
+            <span className="font-semibold">
+                {contestStreakProgress}/28
+            </span>
+        </div>
+
+        <progress
+            className="progress progress-success w-full"
+            value={contestStreakProgress}
+            max={28}
+        />
+
+        <p className="text-xs text-base-content/50 mt-2">
+            {daysRemaining} more consecutive days to earn 50 coins.
+        </p>
+    </div>
+</div>
 
 </section>
 

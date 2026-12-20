@@ -81,6 +81,18 @@ const userSchema= new Schema({
     default: 0,
     min: 0
     },
+    contestRewardKeys: {
+    type: [String],
+    default: []
+},
+contestParticipationStreak: {
+    type: Number,
+    default: 0
+},
+lastContestParticipationDate: {
+    type: Date,
+    default: null
+},
     badges: {
     type: [String],
     default: []

@@ -165,7 +165,7 @@ const getUserProgress = async (req, res) => {
         const userId = req.result._id;
 
         const user = await User.findById(userId).select(
-            'problemSolved coin currentStreak longestStreak orders'
+            'problemSolved coin currentStreak longestStreak orders contestParticipationStreak lastContestParticipationDate'
         );
 
         if (!user) {
@@ -365,7 +365,9 @@ const contestRank = await getContestRank(userId);
 
             streakStats: {
                 currentStreak: user.currentStreak,
-                longestStreak: user.longestStreak
+                longestStreak: user.longestStreak,
+                contestParticipationStreak: user.contestParticipationStreak,
+    lastContestParticipationDate: user.lastContestParticipationDate
             },
 
             submissionStats,

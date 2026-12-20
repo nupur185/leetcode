@@ -8,6 +8,144 @@ const {
     deleteContestSession
 } = require('./contestRedis');
 
+const getISTDateKey = (date) => {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).formatToParts(date);
+
+    const values = {};
+
+    parts.forEach(part => {
+        values[part.type] = part.value;
+    });
+
+    return `${values.year}-${values.month}-${values.day}`;
+};
+
+
+const award28DayParticipationRewards = async (history, users) => {
+    const todayKey = getISTDateKey(history.endTime);
+
+    const today = new Date(`${todayKey}T00:00:00.000Z`);
+
+    const userMap = new Map(
+        users.map(user => [user._id.toString(), user])
+    );
+
+    const operations = [];
+
+    for (const entry of history.leaderboard) {
+        const user = userMap.get(entry.user.toString());
+
+        if (!user) continue;
+
+        const lastDate = user.lastContestParticipationDate;
+
+        let newStreak = 1;
+
+        if (lastDate) {
+            const lastKey = getISTDateKey(lastDate);
+
+            if (lastKey === todayKey) continue;
+
+            const previousDay = new Date(`${lastKey}T00:00:00.000Z`);
+
+            const difference = Math.round(
+                (today.getTime() - previousDay.getTime()) /
+                (1000 * 60 * 60 * 24)
+            );
+
+            if (difference <= 0) continue;
+
+            newStreak = difference === 1
+                ? user.contestParticipationStreak + 1
+                : 1;
+        }
+
+        const update = {
+            $set: {
+                contestParticipationStreak: newStreak,
+                lastContestParticipationDate: history.endTime
+            }
+        };
+
+        const filter = {
+            _id: user._id,
+            lastContestParticipationDate: lastDate || null
+        };
+
+        // Every 28 consecutive participation days
+        if (newStreak % 28 === 0) {
+            const rewardKey = `28day:${todayKey}`;
+
+            filter.contestRewardKeys = {
+                $ne: rewardKey
+            };
+
+            update.$inc = {
+                coin: 50
+            };
+
+            update.$addToSet = {
+                contestRewardKeys: rewardKey
+            };
+        }
+
+        operations.push({
+            updateOne: {
+                filter,
+                update
+            }
+        });
+    }
+
+    if (operations.length > 0) {
+        await User.bulkWrite(operations, { ordered: false });
+    }
+
+    console.log(`28-day participation rewards processed: ${history.contestKey}`);
+};
+
+const awardContestRankRewards = async (history) => {
+    const rewardMap = {
+        1: 100,
+        2: 75,
+        3: 50
+    };
+
+    const operations = history.leaderboard
+        .filter(entry => rewardMap[entry.rank])
+        .map(entry => {
+            const rewardKey = `rank:${history.contestKey}`;
+
+            return {
+                updateOne: {
+                    filter: {
+                        _id: entry.user,
+                        contestRewardKeys: { $ne: rewardKey }
+                    },
+                    update: {
+                        $inc: {
+                            coin: rewardMap[entry.rank]
+                        },
+                        $addToSet: {
+                            contestRewardKeys: rewardKey
+                        }
+                    }
+                }
+            };
+        });
+
+    if (operations.length > 0) {
+        await User.bulkWrite(operations, { ordered: false });
+    }
+
+    console.log(`Rank rewards processed: ${history.contestKey}`);
+};
+
 const finalizeContest = async (contest) => {
     try {
         const contestId = contest._id;
@@ -114,7 +252,7 @@ const finalizeContest = async (contest) => {
 
         const users = await User.find({
             _id: { $in: userIds }
-        }).select('firstName lastName emailId');
+        }).select('firstName lastName emailId contestParticipationStreak lastContestParticipationDate');
 
         const userMap = new Map(
             users.map(user => [
@@ -168,6 +306,9 @@ const finalizeContest = async (contest) => {
         if (!verifiedHistory) {
             throw new Error('Contest history verification failed');
         }
+        // 8. Award rank-based coins
+await awardContestRankRewards(verifiedHistory);
+await award28DayParticipationRewards(verifiedHistory, users);
 
         // 8. Delete Redis sessions
         console.log("BEFORE REDIS CLEANUP");

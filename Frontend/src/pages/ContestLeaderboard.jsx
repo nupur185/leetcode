@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import axiosClient from '../utils/axiosClient';
-import { Trophy, Medal, ArrowLeft, Users } from 'lucide-react';
+import { Trophy, Medal, ArrowLeft, Users, Coins } from 'lucide-react';
 
 function ContestLeaderboard() {
     const { contestKey } = useParams();
@@ -53,6 +53,11 @@ function ContestLeaderboard() {
     }
 
     const { contest, leaderboard, totalParticipants } = data;
+    const rankRewards = {
+    1: 100,
+    2: 75,
+    3: 50
+};
 
     return (
         <div className="w-full max-w-5xl mx-auto py-8 space-y-7">
@@ -89,6 +94,7 @@ function ContestLeaderboard() {
                             <th>Username</th>
                             <th>Score</th>
                             <th>Finish Time</th>
+                            <th>Coins Earned</th>
                             <th>Submission</th>
                         </tr>
                     </thead>
@@ -116,6 +122,17 @@ function ContestLeaderboard() {
                                     {Math.floor(player.finishTime / 60)}m{' '}
                                     {player.finishTime % 60}s
                                 </td>
+
+                                <td>
+    {rankRewards[player.rank] ? (
+        <span className="flex items-center gap-1 text-success font-semibold">
+            <Coins size={16} />
+            +{rankRewards[player.rank]}
+        </span>
+    ) : (
+        <span className="text-base-content/50">—</span>
+    )}
+</td>
 
                                 <td>
                                     <span className={`badge ${
