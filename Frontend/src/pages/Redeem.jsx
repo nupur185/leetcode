@@ -21,6 +21,7 @@ import {
   ArrowRight,
   Truck,
   Gift,
+  ArrowLeft
 } from "lucide-react";
 import axiosClient from "../utils/axiosClient";
 
@@ -228,6 +229,7 @@ console.log("PROP COIN:", coinBalance);
       )}
 
       {/* MAIN CONTENT */}
+      
       <main className="min-h-screen lg:-mt-[100vh] lg:ml-[270px]">
 
         {/* TOP BAR */}
@@ -240,7 +242,15 @@ console.log("PROP COIN:", coinBalance);
             >
               <Menu size={23} />
             </button>
-
+<button
+                onClick={() =>  {
+        navigate('/');
+    }}
+                className="btn btn-ghost btn-sm"
+            >
+                <ArrowLeft size={17} />
+                Back 
+            </button>
             <span className="font-semibold text-lg hidden sm:block">
               CodePeak Store
             </span>

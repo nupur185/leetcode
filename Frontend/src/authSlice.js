@@ -67,7 +67,27 @@ const authSlice = createSlice({
     if (state.user) {
       state.user.coin = action.payload;
     }
+  },
+  toggleFavourite: (state, action) => {
+  if (state.user) {
+    const problemId = action.payload;
+
+    const exists = state.user.favourites?.some(
+      id => id.toString() === problemId
+    );
+
+    if (exists) {
+      state.user.favourites = state.user.favourites.filter(
+        id => id.toString() !== problemId
+      );
+    } else {
+      state.user.favourites = [
+        ...(state.user.favourites || []),
+        problemId
+      ];
+    }
   }
+}
   },
   extraReducers: (builder) => {
     builder
@@ -144,5 +164,5 @@ const authSlice = createSlice({
   }
 });
 
-export const { updateCoinBalance } = authSlice.actions;
+export const { updateCoinBalance, toggleFavourite } = authSlice.actions;
 export default authSlice.reducer;

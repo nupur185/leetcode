@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { NavLink } from 'react-router';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -27,13 +27,14 @@ import {
   Check,
   // Gift,
   // SlidersHorizontal,
-  RotateCcw
+  RotateCcw,
 } from 'lucide-react';
+import Notes from '../components/Notes';
 
 import axiosClient from '../utils/axiosClient';
-import { logoutUser } from '../authSlice';
+import { logoutUser, toggleFavourite } from '../authSlice';
 import ThemeToggle from '../components/ThemeToggle';
-import { useNavigate } from 'react-router';
+import { useNavigate, useLocation } from 'react-router';
 import Quest from '../components/Quest';
 import MyPlaygrounds from '../components/MyPlaygrounds';
 import ProgressDashboard from '../components/ProgressDashboard';
@@ -41,7 +42,24 @@ import ProgressDashboard from '../components/ProgressDashboard';
 function Homepage() {
   const dispatch = useDispatch();
   const navigate= useNavigate();
+  const location = useLocation();
+  const notesSaveRef = useRef(null);
   const { user, checkIn  } = useSelector((state) => state.auth);
+  const favouriteIds = useMemo(
+  () => new Set((user?.favourites || []).map(id => id.toString())),
+  [user?.favourites]
+);
+
+const isFavourite = (id) => favouriteIds.has(id.toString());
+
+const handleFavourite = async (problemId) => {
+  try {
+    await axiosClient.post(`/problem/favourite/${problemId}`);
+    dispatch(toggleFavourite(problemId));
+  } catch (error) {
+    console.error('Error updating favourite:', error);
+  }
+};
   const [problems, setProblems] = useState([]);
   const [solvedProblems, setSolvedProblems] = useState([]);
   const [showCheckInReward, setShowCheckInReward] = useState(false);
@@ -53,7 +71,9 @@ function Homepage() {
   const [selectedTag, setSelectedTag] = useState('all');
   const [selectedDifficulty, setSelectedDifficulty] = useState('all');
   const [status, setStatus] = useState('all');
-  const [activeSection, setActiveSection] = useState('All Questions');
+  const [activeSection, setActiveSection] = useState(
+    location.state?.activeSection || 'All Questions'
+);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -141,6 +161,9 @@ const allTags = useMemo(() => {
   const filteredProblems = useMemo(() => {
     let result = [...problems];
 
+    if (activeSection === 'Favourites') {
+  result = result.filter(problem => favouriteIds.has(problem._id));
+}
     if (activeSection === 'My Lists' || status === 'solved') {
       result = result.filter((problem) => solvedIds.has(problem._id));
     }
@@ -190,7 +213,8 @@ const allTags = useMemo(() => {
     selectedDifficulty,
     selectedTag,
     search,
-    sortBy
+    sortBy,
+    favouriteIds
   ]);
 
   // Reset filters
@@ -203,7 +227,15 @@ const allTags = useMemo(() => {
   };
 
   // Sidebar navigation
-  const handleSectionChange = (section) => {
+  const handleSectionChange = async (section) => {
+     // Save pending Notes changes before leaving Notes
+  if (activeSection === 'Notes' && section !== 'Notes') {
+    if (notesSaveRef.current) {
+      const success = await notesSaveRef.current();
+
+      if (!success) return;
+    }
+  }
     setActiveSection(section);
     setMobileSidebar(false);
     resetFilters();
@@ -220,7 +252,7 @@ const allTags = useMemo(() => {
   const isSolved = (id) => solvedIds.has(id);
 
   const isProblemSection =
-    activeSection === 'All Questions' || activeSection === 'My Lists';
+    activeSection === 'All Questions' || activeSection === 'My Lists' || activeSection === 'Favourites';
 
   return (
     <div className="min-h-screen bg-base-200 text-base-content">
@@ -608,16 +640,22 @@ const allTags = useMemo(() => {
                   ? 'Practice problems and improve your DSA skills.'
                   : activeSection === 'My Lists'
                   ? 'All the problems you have successfully solved.'
+                  : activeSection === 'Quest' 
+                  ?  ( <Quest /> ) 
+                  : activeSection === 'My Playgrounds' 
+                  ?  ( <MyPlaygrounds /> ) 
+                  : activeSection === 'Progress' 
+                  ?  ( <ProgressDashboard /> ) 
+                  : activeSection === 'Notes'
+                  ? 'Your personal space for DSA notes, ideas and learning.'
                   : 'This section is coming soon.'}
               </p>
             </div>
 
-{activeSection === 'Quest' ? (
-    <Quest />
-) : activeSection === 'My Playgrounds' ? (
-    <MyPlaygrounds />
-) : activeSection === 'Progress' ? (
-    <ProgressDashboard />
+{activeSection === 'Notes' ? (
+  <Notes  onRegisterSave={(saveFunction) => {
+  notesSaveRef.current = saveFunction;
+}} />
 ) : isProblemSection ? (
               <>
                 {/* FILTERS */}
@@ -739,44 +777,59 @@ const allTags = useMemo(() => {
                 ) : (
                   <div>
                     {filteredProblems.map((problem, index) => (
-                      <NavLink
-                        key={problem._id}
-                        to={`/problem/${problem._id}`}
-                        className="w-full text-left flex items-center justify-between gap-3 px-3 sm:px-5 py-4 rounded-lg hover:bg-base-100 transition group"
-                      >
-                        <div className="flex items-center gap-3 sm:gap-5 min-w-0">
-                          <span className="text-base-content/40 text-sm w-6 shrink-0">
-                            {index + 1}.
-                          </span>
+                      <div
+  key={problem._id}
+  className="w-full flex items-center justify-between gap-3 px-3 sm:px-5 py-4 rounded-lg hover:bg-base-100 transition group"
+>
+  <NavLink
+    to={`/problem/${problem._id}`}
+    className="flex items-center gap-3 sm:gap-5 min-w-0 flex-1"
+  >
+    <span className="text-base-content/40 text-sm w-6 shrink-0">
+      {index + 1}.
+    </span>
 
-                          <span className="font-medium text-sm sm:text-[15px] group-hover:text-emerald-600 truncate">
-                            {problem.title}
-                          </span>
-                        </div>
+    <span className="font-medium text-sm sm:text-[15px] group-hover:text-emerald-600 truncate">
+      {problem.title}
+    </span>
+  </NavLink>
 
-                        <div className="flex items-center gap-3 sm:gap-7 shrink-0">
-                          {isSolved(problem._id) && (
-                            <span className="badge badge-success badge-sm gap-1">
-                              <Check size={12} />
-                              Solved
-                            </span>
-                          )}
+  <div className="flex items-center gap-3 sm:gap-7 shrink-0">
+    {isSolved(problem._id) && (
+      <span className="badge badge-success badge-sm gap-1">
+        <Check size={12} />
+        Solved
+      </span>
+    )}
 
-                          <span
-                            className={`text-xs sm:text-sm font-medium ${
-                              problem.difficulty?.toLowerCase() === 'easy'
-                                ? 'text-emerald-600'
-                                : problem.difficulty?.toLowerCase() === 'medium'
-                                ? 'text-amber-500'
-                                : 'text-error'
-                            }`}
-                          >
-                            {problem.difficulty}
-                          </span>
+    <span
+      className={`text-xs sm:text-sm font-medium ${
+        problem.difficulty?.toLowerCase() === 'easy'
+          ? 'text-emerald-600'
+          : problem.difficulty?.toLowerCase() === 'medium'
+          ? 'text-amber-500'
+          : 'text-error'
+      }`}
+    >
+      {problem.difficulty}
+    </span>
 
-                          
-                        </div>
-                      </NavLink>
+    <button
+      onClick={() => handleFavourite(problem._id)}
+      className="btn btn-ghost btn-sm btn-circle"
+      title={isFavourite(problem._id) ? 'Remove from favourites' : 'Add to favourites'}
+    >
+      <Star
+        size={19}
+        className={
+          isFavourite(problem._id)
+            ? 'fill-amber-500 text-amber-500'
+            : 'text-base-content/50'
+        }
+      />
+    </button>
+  </div>
+</div>
                     ))}
                   </div>
                 )}

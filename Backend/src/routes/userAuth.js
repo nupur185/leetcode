@@ -28,6 +28,7 @@ authRouter.get('/check',userMiddleware, (req,res) => {
         currentStreak: user.currentStreak,
         longestStreak: user.longestStreak,
         lastCheckInDate: user.lastCheckInDate,
+        favourites: user.favourites,
         createdAt: user.createdAt
     }
     res.status(200).json({

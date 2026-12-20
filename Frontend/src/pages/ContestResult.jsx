@@ -1,6 +1,6 @@
 
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useLocation } from 'react-router';
 import axiosClient from '../utils/axiosClient';
 import {
     Trophy,
@@ -15,6 +15,7 @@ import {
 function ContestResult() {
     const { contestKey } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -92,7 +93,12 @@ function ContestResult() {
         <div className="w-full max-w-4xl mx-auto py-8 space-y-8">
 
             <button
-                onClick={() => navigate('/')}
+                onClick={() =>   {
+        navigate('/', {
+            state: {
+                activeSection: location.state?.fromSection || 'My Playgrounds'
+            }});
+        }}
                 className="btn btn-ghost btn-sm"
             >
                 <ArrowLeft size={16} />

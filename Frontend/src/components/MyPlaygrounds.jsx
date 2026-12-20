@@ -92,7 +92,9 @@ function MyPlaygrounds() {
     }, []);
 
     const handleContestClick = (contest) => {
-        navigate(`/contest/${contest._id}`);
+        navigate(`/contest/${contest._id}`, {
+        state: { fromSection: 'My Playgrounds' }
+    });
     };
 
     const handleHistoryClick = (item) => {
