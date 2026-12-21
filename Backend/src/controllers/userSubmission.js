@@ -219,6 +219,11 @@ const runCode= async (req,res)=> {
         for(const test of problem.visibleTestCases){
         try {
             console.log('Test input:', test.input, '| Type:', typeof test.input);
+            console.log("INPUT RAW:", JSON.stringify(test.input));
+
+console.log("INPUT NORMALIZED:", JSON.stringify(
+  test.input.replace(/\\n/g, '\n')
+));
             const response= await axios.post('https://onecompiler-apis.p.rapidapi.com/api/v1/run', 
             {
                 language,
