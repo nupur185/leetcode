@@ -59,7 +59,7 @@ const allTestCases = [...problem.visibleTestCases, ...problem.hiddenTestCases];
           'https://onecompiler-apis.p.rapidapi.com/api/v1/run',
           {
             language,
-            stdin: test.input,
+            stdin: test.input.replace(/\\n/g, '\n'),
             files: [{ name: fileName, content: code }],
           },
           {
@@ -227,7 +227,8 @@ console.log("INPUT NORMALIZED:", JSON.stringify(
             const response= await axios.post('https://onecompiler-apis.p.rapidapi.com/api/v1/run', 
             {
                 language,
-                stdin: test.input,
+                
+                stdin: test.input.replace(/\\n/g, '\n'),
                 files: [
                     {
                         name: fileName,
