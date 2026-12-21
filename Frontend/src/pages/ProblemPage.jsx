@@ -12,7 +12,8 @@ import { updateCoinBalance } from "../authSlice";
 const langMap = {
         cpp: 'c++',
         java: 'java',
-        javascript: 'javascript'
+        javascript: 'javascript',
+        python: 'python'
 };
 
 const ProblemPage = () => {
@@ -37,7 +38,7 @@ const ProblemPage = () => {
         
         const response = await axiosClient.get(`/problem/problemById/${problemId}`);
         
-        const initialCode = response.data.startCode.find(sc => sc.language.toLowerCase() === langMap[selectedLanguage]).initialCode;
+        const initialCode = response.data.startCode.find(sc => sc.language.toLowerCase() === langMap[selectedLanguage]);
 
         console.log(initialCode);
         setProblem(response.data);
@@ -45,7 +46,7 @@ const ProblemPage = () => {
         
 
         console.log(initialCode);
-        setCode(initialCode);
+        setCode(initialCode?.initialCode || '');
         setLoading(false);
         
       } catch (error) {
@@ -60,8 +61,8 @@ const ProblemPage = () => {
   // Update code when language changes
   useEffect(() => {
     if (problem) {
-      const initialCode = problem.startCode.find(sc => sc.language.toLowerCase() === langMap[selectedLanguage]).initialCode;
-      setCode(initialCode);
+      const initialCode = problem.startCode.find(sc => sc.language.toLowerCase() === langMap[selectedLanguage]);
+      setCode(initialCode?.initialCode || '');
     }
   }, [selectedLanguage, problem]);
 
@@ -132,6 +133,7 @@ const ProblemPage = () => {
       case 'javascript': return 'javascript';
       case 'java': return 'java';
       case 'cpp': return 'cpp';
+      case 'python': return 'python';
       default: return 'javascript';
     }
   };
@@ -312,13 +314,13 @@ const ProblemPage = () => {
               {/* Language Selector */}
               <div className="flex justify-between items-center p-4 border-b border-base-300">
                 <div className="flex gap-2">
-                  {['javascript', 'java', 'cpp'].map((lang) => (
+                  {['javascript', 'java', 'cpp', 'python'].map((lang) => (
                     <button
                       key={lang}
                       className={`btn btn-sm ${selectedLanguage === lang ? 'btn-primary' : 'btn-ghost'}`}
                       onClick={() => handleLanguageChange(lang)}
                     >
-                      {lang === 'cpp' ? 'C++' : lang === 'javascript' ? 'JavaScript' : 'Java'}
+                      {lang === 'cpp' ? 'C++' : lang === 'javascript' ? 'JavaScript' : lang === 'python'? 'Python' : 'Java'}
                     </button>
                   ))}
                 </div>

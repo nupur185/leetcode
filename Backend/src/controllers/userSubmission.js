@@ -87,7 +87,7 @@ const allTestCases = [...problem.visibleTestCases, ...problem.hiddenTestCases];
         } else {
           // Agar koi test fail ho, toh overall status change karo
           if (status === 'accepted') {
-            if (data.status !== 'success' || stderr) {
+            if (data.status !== 'success') {
               status = 'error';
               errorMessage = stderr || 'Execution error';
             } else {

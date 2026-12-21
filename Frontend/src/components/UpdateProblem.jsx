@@ -47,28 +47,28 @@ const problemSchema = z.object({
 
   startCode: z.array(
     z.object({
-      language: z.enum(['C++', 'Java', 'JavaScript']),
+      language: z.enum(['C++', 'Java', 'JavaScript', 'Python']),
       initialCode: z.string().min(1, 'Initial code is required')
     })
-  ).length(3)
+  ).length(4)
   .refine(
-  items => ['C++', 'Java', 'JavaScript'].every(
+  items => ['C++', 'Java', 'JavaScript', 'Python'].every(
     lang => items.some(item => item.language === lang)
   ),
-  'C++, Java and JavaScript are all required'
+  'C++, Java, python and JavaScript are all required'
 ),
 
   referenceSolution: z.array(
     z.object({
-      language: z.enum(['C++', 'Java', 'JavaScript']),
+      language: z.enum(['C++', 'Java', 'JavaScript', 'Python']),
       completeCode: z.string().min(1, 'Complete code is required')
     })
-  ).length(3)
+  ).length(4)
   .refine(
-  items => ['C++', 'Java', 'JavaScript'].every(
+  items => ['C++', 'Java', 'JavaScript', 'Python'].every(
     lang => items.some(item => item.language === lang)
   ),
-  'C++, Java and JavaScript are all required'
+  'C++, Java and JavaScript, python are all required'
 ),
 
 });
@@ -83,12 +83,14 @@ const defaultValues = {
   startCode: [
     { language: 'C++', initialCode: '' },
     { language: 'Java', initialCode: '' },
-    { language: 'JavaScript', initialCode: '' }
+    { language: 'JavaScript', initialCode: '' },
+    { language: 'Python', initialCode: '' }
   ],
   referenceSolution: [
     { language: 'C++', completeCode: '' },
     { language: 'Java', completeCode: '' },
-    { language: 'JavaScript', completeCode: '' }
+    { language: 'JavaScript', completeCode: '' },
+    { language: 'Python', completeCode: '' }
   ]
 };
 
@@ -143,7 +145,7 @@ function UpdateProblem() {
         const problem = data.problem || data;
 
         // Match code entries by language, not by array position.
-        const languages = ['C++', 'Java', 'JavaScript'];
+        const languages = ['C++', 'Java', 'JavaScript', 'Python'];
 
         console.log("API Response:", data);
 console.log("Problem Object:", problem);
@@ -490,7 +492,7 @@ console.log("Hidden Test Cases:", problem.hiddenTestCases);
 
           <div className="space-y-6">
 
-            {['C++', 'Java', 'JavaScript'].map((language, index) => (
+            {['C++', 'Java', 'JavaScript', 'Python'].map((language, index) => (
               <div key={language} className="space-y-2">
 
                 <h3 className="font-medium">
