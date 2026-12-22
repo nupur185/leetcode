@@ -69,6 +69,10 @@ export default function Redeem({
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [isRedeeming, setIsRedeeming] = useState(false);
+  const [orders, setOrders] = useState([]);
+const [ordersLoading, setOrdersLoading] = useState(true);
+const [ordersError, setOrdersError] = useState("");
   const { user } = useSelector((state) => state.auth);
   const navigate = useNavigate();
 const currentCoinBalance = user?.coin ?? coinBalance;
@@ -86,6 +90,7 @@ console.log("PROP COIN:", coinBalance);
         description: product.description,
         price: product.coinPrice,
         type: product.productType,
+        available: product.available,
         ...productStyles[product.productType],
       }));
 // console.log("API Response:", data);
@@ -102,6 +107,23 @@ console.log("PROP COIN:", coinBalance);
   fetchProducts();
 }, []);
 
+useEffect(() => {
+  const fetchOrders = async () => {
+    try {
+      const { data } = await axiosClient.get("/store/my-orders");
+
+      setOrders(data.orders);
+    } catch (err) {
+      console.log("Error fetching orders:", err);
+      setOrdersError("Failed to load your orders.");
+    } finally {
+      setOrdersLoading(false);
+    }
+  };
+
+  fetchOrders();
+}, []);
+
   const navigateSection = (section) => {
     handleSectionChange(section);
     setMobileSidebar(false);
@@ -114,12 +136,39 @@ console.log("PROP COIN:", coinBalance);
     });
   };
 
-  const confirmRedeem = () => {
-    if (!selectedProduct || !onRedeem) return;
+  const confirmRedeem = async () => {
+  if (!selectedProduct || isRedeeming) return;
+  setIsRedeeming(true);
 
-    onRedeem(selectedProduct);
-    setSelectedProduct(null);
-  };
+  try {
+    const { data } = await axiosClient.post("/store/redeem", {
+      productId: selectedProduct.id,
+      quantity: 1
+    });
+
+    if (data.success) {
+      setOrders((prev) => [data.order, ...prev]);
+      setSelectedProduct(null);
+
+      // Update available stock
+      setProducts((prev) =>
+        prev.map((product) =>
+          product.id === selectedProduct.id
+            ? { ...product, available: data.remainingStock }
+            : product
+        )
+      );
+
+      // Refresh user coin balance
+      window.location.reload();
+    }
+  } catch (err) {
+    console.error("Redemption error:", err);
+    alert(err.response?.data?.message || "Redemption failed");
+  } finally {
+    setIsRedeeming(false);
+  }
+};
 
   return (
     <div className="min-h-screen bg-base-200/50 text-base-content">
@@ -391,10 +440,10 @@ console.log("PROP COIN:", coinBalance);
 
                       <button
                         onClick={() => setSelectedProduct(product)}
-                        disabled={currentCoinBalance < product.price}
+                        disabled={product.available < 1 || product.type === "premium" || currentCoinBalance < product.price}
                         className="mt-5 w-full btn bg-amber-500 hover:bg-amber-600 text-white border-none disabled:bg-base-300 disabled:text-base-content/40 disabled:cursor-not-allowed"
                       >
-                        {currentCoinBalance >= product.price ? "Redeem Now" : "Not Enough Coins"}
+                        {product.type === "premium" ? "Premium Unavailable" : product.available < 1 ? "Out of Stock" : currentCoinBalance >= product.price ? "Redeem Now" : "Not Enough Coins"}
                         <ArrowRight size={17} />
                       </button>
                     </div>
@@ -539,26 +588,78 @@ console.log("PROP COIN:", coinBalance);
 
 
           {/* ORDERS */}
-          <section
-            id="orders"
-            className="scroll-mt-24 mt-8 mb-10 bg-base-100 border border-base-300 rounded-2xl p-6 sm:p-8"
-          >
-            <div className="flex items-center gap-3 mb-5">
-              <Package size={24} className="text-amber-600" />
-              <h2 className="text-xl font-bold">Your Orders</h2>
-            </div>
+          {/* ORDERS */}
+<section
+  id="orders"
+  className="scroll-mt-24 mt-8 mb-10 bg-base-100 border border-base-300 rounded-2xl p-6 sm:p-8"
+>
+  <div className="flex items-center gap-3 mb-5">
+    <Package size={24} className="text-amber-600" />
+    <h2 className="text-xl font-bold">Your Orders</h2>
+  </div>
 
-            <div className="text-center py-9">
-              <div className="w-16 h-16 mx-auto rounded-full bg-base-200 flex items-center justify-center">
-                <ShoppingBag size={28} className="text-base-content/50" />
-              </div>
+  {ordersLoading && (
+    <p className="text-center py-9">Loading your orders...</p>
+  )}
 
-              <h3 className="font-semibold mt-4">Your orders will appear here</h3>
-              <p className="text-sm text-base-content/60 mt-2">
-                Redeem a product to see your order details and delivery status.
+  {ordersError && (
+    <p className="text-center py-9 text-error">{ordersError}</p>
+  )}
+
+  {!ordersLoading && !ordersError && orders.length === 0 && (
+    <div className="text-center py-9">
+      <div className="w-16 h-16 mx-auto rounded-full bg-base-200 flex items-center justify-center">
+        <ShoppingBag size={28} className="text-base-content/50" />
+      </div>
+
+      <h3 className="font-semibold mt-4">No orders yet</h3>
+      <p className="text-sm text-base-content/60 mt-2">
+        Redeem a product to see your order details and delivery status.
+      </p>
+    </div>
+  )}
+
+  {!ordersLoading && !ordersError && orders.length > 0 && (
+    <div className="space-y-4">
+      {orders.map((order) => (
+        <div
+          key={order._id}
+          className="border border-base-300 rounded-xl p-4 sm:p-5"
+        >
+          <div className="flex flex-wrap justify-between gap-3">
+            <div>
+              <h3 className="font-bold">{order.productName}</h3>
+              <p className="text-sm text-base-content/60 mt-1">
+                Quantity: {order.quantity}
               </p>
             </div>
-          </section>
+
+            <span className="badge badge-warning capitalize">
+              {order.status}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap justify-between gap-3 mt-4 text-sm">
+            <p className="text-base-content/60">
+              Ordered: {new Date(order.orderedAt).toLocaleDateString("en-IN")}
+            </p>
+
+            <p className="font-semibold text-amber-600 flex items-center gap-1">
+              {order.coinsUsed.toLocaleString("en-IN")}
+              <Coins size={15} />
+            </p>
+          </div>
+
+          {order.receivedAt && (
+            <p className="text-sm text-success mt-2">
+              Received on: {new Date(order.receivedAt).toLocaleDateString("en-IN")}
+            </p>
+          )}
+        </div>
+      ))}
+    </div>
+  )}
+</section>
         </div>
       </main>
 
@@ -603,10 +704,17 @@ console.log("PROP COIN:", coinBalance);
 
               <button
                 onClick={confirmRedeem}
-                disabled={!onRedeem}
+                disabled={isRedeeming}
                 className="btn bg-amber-500 hover:bg-amber-600 text-white border-none flex-1"
               >
-                Confirm
+                {isRedeeming ? (
+    <>
+      <span className="loading loading-spinner loading-sm"></span>
+      Processing...
+    </>
+  ) : (
+    "Confirm"
+  )}
               </button>
             </div>
           </div>
