@@ -2,6 +2,10 @@ const mongoose= require('mongoose');
 const {Schema} = mongoose;
 
 const orderSchema = new Schema({
+     productId: {
+        type: String,
+        required: true
+    },
     productName: {
         type: String,
         required: true
@@ -9,6 +13,11 @@ const orderSchema = new Schema({
     productType: {
         type: String,
         required: true
+    },
+    pricePerUnit: {
+        type: Number,
+        required: true,
+        min: 0
     },
     quantity: {
         type: Number,
