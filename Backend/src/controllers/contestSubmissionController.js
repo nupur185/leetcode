@@ -83,10 +83,26 @@ const submitContestCode = async (req, res) => {
             normalizedLanguage
         );
 
-        const pointsAwarded =
-            result.status === 'accepted'
-                ? contestQuestion.points
-                : 0;
+        // const pointsAwarded =
+        //     result.status === 'accepted'
+        //         ? contestQuestion.points
+        //         : 0;
+
+        const previousAnswer = session.answers?.[problemId] || {};
+        const wasAlreadyAccepted =
+    previousAnswer.accepted === true ||
+    Object.values(previousAnswer.languages || {}).some(
+        item => item.status === 'accepted'
+    );
+
+const isAcceptedNow = result.status === 'accepted';
+
+const accepted = wasAlreadyAccepted || isAcceptedNow;
+
+const pointsAwarded =
+    !wasAlreadyAccepted && isAcceptedNow
+        ? contestQuestion.points
+        : 0;
 
         // Save latest result in Redis
         const updatedSession = await updateContestSession(
@@ -94,7 +110,13 @@ const submitContestCode = async (req, res) => {
             userId,
             {
                 answers: {
-                    [problemId]: {
+            [problemId]: {
+                accepted,
+        acceptedAt: accepted
+            ? previousAnswer.acceptedAt || new Date().toISOString()
+            : null,
+                languages: {
+                    [normalizedLanguage]: {
                         code,
                         language,
                         status: result.status,
@@ -103,9 +125,12 @@ const submitContestCode = async (req, res) => {
                         totalTestCases: result.totalTestCases,
                         runtime: result.runtime,
                         memory: result.memory,
-                        errorMessage: result.errorMessage
+                        errorMessage: result.errorMessage,
+                        savedAt: new Date().toISOString()
                     }
                 }
+            }
+        }
             },
             contest.endTime
         );
@@ -118,10 +143,30 @@ const submitContestCode = async (req, res) => {
         }
 
         // Calculate current score from latest answers
-        const score = Object.values(updatedSession.answers)
-            .reduce((total, answer) => {
-                return total + (answer.pointsAwarded || 0);
-            }, 0);
+        const score = Object.entries(updatedSession.answers)
+    .reduce((total,  [id, answer]) => {
+        // const languageResults = Object.values(answer.languages || {});
+
+        // const isAccepted = languageResults.some(
+        //     result => result.status === 'accepted'
+        // );
+
+        // return total + (isAccepted ? (
+        //     contest.questions.find(
+        //         q => q.problem.toString() ===
+        //             Object.keys(updatedSession.answers).find(
+        //                 id => updatedSession.answers[id] === answer
+        //             )
+        //     )?.points || 0
+        // ) : 0);
+         if (!answer.accepted) return total;
+
+        const question = contest.questions.find(
+            q => q.problem.toString() === id
+        );
+
+        return total + (question?.points || 0);
+    }, 0);
 
         return res.status(200).json({
             success: true,
@@ -208,7 +253,7 @@ const finalSubmitContest = async (req, res) => {
             const problemId = question.problem.toString();
             const answer = answers[problemId];
 
-            if (!answer) {
+            if (!answer || !answer.languages) {
                 return {
                     problem: question.problem,
                     language: null,
@@ -218,29 +263,50 @@ const finalSubmitContest = async (req, res) => {
                 };
             }
 
-            const status = answer.status;
+            const languageResults = Object.entries(answer.languages);
 
-            const allowedStatuses = [
-                'accepted',
-                'wrong-answer',
-                'runtime-error',
-                'compilation-error',
-                'time-limit-exceeded'
-            ];
+    // Prefer an accepted result if any language was accepted
+    const acceptedResult = languageResults
+    .filter(([, result]) => result.status === 'accepted')
+    .sort((a, b) =>
+        new Date(b[1].savedAt) - new Date(a[1].savedAt)
+    )[0];
 
-            const finalStatus = allowedStatuses.includes(status)
-                ? status
-                : 'not-submitted';
+const latestResult = [...languageResults]
+    .sort((a, b) =>
+        new Date(b[1].savedAt) - new Date(a[1].savedAt)
+    )[0];
+
+const [language, selectedResult] = acceptedResult || latestResult;
+            // const status = answer.status;
+
+            // const allowedStatuses = [
+            //     'accepted',
+            //     'wrong-answer',
+            //     'runtime-error',
+            //     'compilation-error',
+            //     'time-limit-exceeded'
+            // ];
+
+            // const finalStatus = allowedStatuses.includes(status)
+            //     ? status
+            //     : 'not-submitted';
+
+            const isAccepted =
+        answer.accepted === true ||
+        Boolean(acceptedResult);
+
 
             return {
                 problem: question.problem,
-                language: answer.language || null,
-                submittedCode: answer.code || '',
-                status: finalStatus,
-                pointsAwarded:
-                    finalStatus === 'accepted'
-                        ? question.points
-                        : 0
+                language: selectedResult?.language || language || null,
+                submittedCode: selectedResult?.code || '',
+                status: isAccepted
+            ? 'accepted'
+            : selectedResult?.status || 'not-submitted',
+                pointsAwarded: isAccepted
+            ? question.points
+            : 0
             };
         });
 

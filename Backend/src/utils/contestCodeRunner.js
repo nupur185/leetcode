@@ -83,7 +83,7 @@ console.log("EXPECTED:", JSON.stringify(expected));
                 if (passed) {
                     testCasesPassed++;
                 } else if (status === 'accepted') {
-                    if (data.status !== 'success' || stderr) {
+                    if (data.status !== 'success') {
                         status = 'runtime-error';
                         errorMessage = stderr || 'Execution error';
                     } else {
