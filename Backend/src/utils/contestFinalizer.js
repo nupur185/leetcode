@@ -176,7 +176,7 @@ const finalizeContest = async (contest) => {
                 const problemId = question.problem.toString();
                 const answer = answers[problemId];
 
-                if (!answer) {
+                if (!answer || !answer.languages) {
                     return {
                         problem: question.problem,
                         language: null,
@@ -186,25 +186,37 @@ const finalizeContest = async (contest) => {
                     };
                 }
 
-                const allowedStatuses = [
-                    'accepted',
-                    'wrong-answer',
-                    'runtime-error',
-                    'compilation-error',
-                    'time-limit-exceeded'
-                ];
+                const languageResults = Object.entries(answer.languages);
 
-                const status = allowedStatuses.includes(answer.status)
-                    ? answer.status
-                    : 'not-submitted';
+                // Prefer an accepted result if any language was accepted
+    const acceptedResult = languageResults
+        .filter(([, result]) => result.status === 'accepted')
+        .sort((a, b) =>
+            new Date(b[1].savedAt) - new Date(a[1].savedAt)
+        )[0];
+
+          // Otherwise, select the latest execution result
+    const latestResult = [...languageResults].sort((a, b) =>
+        new Date(b[1].savedAt) - new Date(a[1].savedAt)
+    )[0];
+
+    const [language, selectedResult] =
+        acceptedResult || latestResult;
+
+    const isAccepted =
+        answer.accepted === true ||
+        Boolean(acceptedResult);
 
                 return {
                     problem: question.problem,
-                    language: answer.language || null,
-                    submittedCode: answer.code || '',
-                    status,
-                    pointsAwarded:
-                        status === 'accepted' ? question.points : 0
+                    language: selectedResult?.language || language || null,
+                    submittedCode: selectedResult?.code || '',
+        status: isAccepted
+            ? 'accepted'
+            : selectedResult?.status || 'not-submitted',
+        pointsAwarded: isAccepted
+            ? question.points
+            : 0
                 };
             });
 

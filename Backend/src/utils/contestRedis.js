@@ -91,14 +91,45 @@ const updateContestSession = async (
         return null;
     }
 
+    const updatedAnswers = { ...existing.answers };
+
+if (updates.answers) {
+    for (const [problemId, newAnswer] of Object.entries(updates.answers)) {
+        const existingAnswer = updatedAnswers[problemId] || {};
+
+        updatedAnswers[problemId] = {
+    ...existingAnswer,
+    ...newAnswer,
+    accepted:
+        existingAnswer.accepted === true ||
+        newAnswer.accepted === true,
+    acceptedAt:
+        existingAnswer.acceptedAt ||
+        newAnswer.acceptedAt ||
+        null,
+    languages: {
+        ...(existingAnswer.languages || {}),
+        ...(newAnswer.languages || {})
+    }
+};
+    }
+}
+
+
+    // const updatedSession = {
+    //     ...existing,
+    //     ...updates,
+    //     answers: {
+    //         ...existing.answers,
+    //         ...(updates.answers || {})
+    //     }
+    // };
+
     const updatedSession = {
-        ...existing,
-        ...updates,
-        answers: {
-            ...existing.answers,
-            ...(updates.answers || {})
-        }
-    };
+    ...existing,
+    ...updates,
+    answers: updatedAnswers
+};
 
     const ttl = Math.max(
         60,

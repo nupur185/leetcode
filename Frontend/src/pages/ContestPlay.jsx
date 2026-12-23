@@ -7,15 +7,23 @@ import axiosClient from "../utils/axiosClient";
 const languages = [
     { label: "C++", value: "cpp", apiValue: "c++", editorValue: "cpp" },
     { label: "Java", value: "java", apiValue: "java", editorValue: "java" },
-    { label: "JavaScript", value: "javascript", apiValue: "javascript", editorValue: "javascript" }
+    { label: "JavaScript", value: "javascript", apiValue: "javascript", editorValue: "javascript" },
+    { label: "Python", value: "python", apiValue: "python", editorValue: "python" }
 ];
 
 const getInitialCode = (problem, language) => {
     const startCode = problem?.startCode || [];
 
     const selected = startCode.find(
-        item => item.language === language ||
-            (language === "cpp" && item.language === "c++")
+        item => {
+        const itemLanguage = item?.language?.toLowerCase();
+
+        if (language === "cpp") {
+            return itemLanguage === "cpp" || itemLanguage === "c++";
+        }
+
+        return itemLanguage === language.toLowerCase();
+    }
     );
 
     return selected?.initialCode || "";
@@ -39,12 +47,14 @@ const ContestPlay = () => {
     const [contest, setContest] = useState(null);
     const [questions, setQuestions] = useState([]);
     const [session, setSession] = useState(null);
+    
 
     const [activeIndex, setActiveIndex] = useState(0);
     const [selectedLanguage, setSelectedLanguage] = useState("cpp");
     const [drafts, setDrafts] = useState({});
     const [results, setResults] = useState({});
     const [currentScore, setCurrentScore] = useState(0);
+    const [acceptedQuestions, setAcceptedQuestions] = useState({});
 
     const [remainingTime, setRemainingTime] = useState(0);
     const [loading, setLoading] = useState(true);
@@ -82,36 +92,79 @@ console.log("FIRST PROBLEM:", data.questions?.[0]?.problem);
                 const savedAnswers = data.session?.answers || {};
                 const restoredDrafts = {};
                 const restoredResults = {};
+                const restoredAccepted = {};
 
                 (data.questions || []).forEach(question => {
                     const id = question.problemId;
                     const saved = savedAnswers[id];
+                    const savedLanguages = saved?.languages || {};
+                    restoredAccepted[id] =
+    saved?.accepted === true ||
+    Object.values(savedLanguages).some(
+        result => result.status === "accepted"
+    );
 
                     restoredDrafts[id] = {
-                        code: saved?.code || getInitialCode(question.problem, "cpp"),
-                        language: saved?.language || "c++"
+                        languages: { ...savedLanguages }
                     };
+                    const languageResults = Object.entries(savedLanguages);
 
-                    if (saved) {
-                        restoredResults[id] = {
-                            status: saved.status,
-                            testCasesPassed: saved.testCasesPassed,
-                            totalTestCases: saved.totalTestCases,
-                            runtime: saved.runtime,
-                            memory: saved.memory,
-                            pointsAwarded: saved.pointsAwarded,
-                            errorMessage: saved.errorMessage
-                        };
-                    }
-                });
+                    if (languageResults.length > 0) {
+        const latestResult = languageResults.sort(
+            (a, b) =>
+                new Date(b[1].savedAt) - new Date(a[1].savedAt)
+        )[0][1];
 
-                setDrafts(restoredDrafts);
-                setResults(restoredResults);
+        restoredResults[id] = {
+            status: latestResult.status,
+            testCasesPassed: latestResult.testCasesPassed,
+            totalTestCases: latestResult.totalTestCases,
+            runtime: latestResult.runtime,
+            memory: latestResult.memory,
+            pointsAwarded: latestResult.pointsAwarded,
+            errorMessage: latestResult.errorMessage
+        };
+    }
+});
 
-                const score = Object.values(savedAnswers).reduce(
-                    (total, answer) => total + (answer.pointsAwarded || 0),
-                    0
-                );
+setDrafts(restoredDrafts);
+setResults(restoredResults);
+setAcceptedQuestions(restoredAccepted);
+
+const score = (data.questions || []).reduce(
+    (total, question) => {
+        const saved = savedAnswers[question.problemId];
+        const hasAccepted =
+            saved?.accepted === true ||
+            Object.values(saved?.languages || {}).some(
+                result => result.status === "accepted"
+            );
+
+        return total + (hasAccepted ? question.points : 0);
+    },
+    0
+);
+
+                //     if (saved) {
+                //         restoredResults[id] = {
+                //             status: saved.status,
+                //             testCasesPassed: saved.testCasesPassed,
+                //             totalTestCases: saved.totalTestCases,
+                //             runtime: saved.runtime,
+                //             memory: saved.memory,
+                //             pointsAwarded: saved.pointsAwarded,
+                //             errorMessage: saved.errorMessage
+                //         };
+                //     }
+                // });
+
+                // setDrafts(restoredDrafts);
+                // setResults(restoredResults);
+
+                // const score = Object.values(savedAnswers).reduce(
+                //     (total, answer) => total + (answer.pointsAwarded || 0),
+                //     0
+                // );
 
                 setCurrentScore(score);
             } catch (err) {
@@ -151,66 +204,86 @@ console.log("FIRST PROBLEM:", data.questions?.[0]?.problem);
     }, [contest]);
 
     // Restore code when switching questions
+    // useEffect(() => {
+    //     if (!problemId) return;
+
+    //     const saved = drafts[problemId];
+
+    //     if (saved?.language) {
+    //         const language = languages.find(
+    //             item => item.apiValue === saved.language ||
+    //                 item.value === saved.language
+    //         );
+
+    //         if (language) {
+    //             setSelectedLanguage(language.value);
+    //             return;
+    //         }
+    //     }
+
+    //     setSelectedLanguage("cpp");
+    // }, [problemId]);
+
     useEffect(() => {
-        if (!problemId) return;
+    if (!problemId) return;
 
-        const saved = drafts[problemId];
+    setSelectedLanguage("cpp");
+}, [problemId]);
 
-        if (saved?.language) {
-            const language = languages.find(
-                item => item.apiValue === saved.language ||
-                    item.value === saved.language
-            );
+    // const currentCode =
+    //     drafts[problemId]?.code ??
+    //     getInitialCode(problem, selectedLanguage);
 
-            if (language) {
-                setSelectedLanguage(language.value);
-                return;
-            }
-        }
+    const selectedLanguageConfig = languages.find(
+    item => item.value === selectedLanguage
+);
 
-        setSelectedLanguage("cpp");
-    }, [problemId]);
+const normalizedLanguage =
+    selectedLanguageConfig?.apiValue === "c++"
+        ? "cpp"
+        : selectedLanguageConfig?.apiValue;
 
+    // const currentCode =
+    // drafts[problemId]?.languages?.[
+    //     languages.find(item => item.value === selectedLanguage)?.apiValue
+    // ]?.code ??
+    // getInitialCode(problem, selectedLanguage);
     const currentCode =
-        drafts[problemId]?.code ??
-        getInitialCode(problem, selectedLanguage);
+    drafts[problemId]?.languages?.[selectedLanguageConfig?.apiValue]?.code ??
+    drafts[problemId]?.languages?.[normalizedLanguage]?.code ??
+    getInitialCode(problem, selectedLanguage);
 
     const handleCodeChange = (value) => {
         if (!problemId) return;
 
+        const language = languages.find(
+        item => item.value === selectedLanguage
+    );
+
+    if (!language) return;
+
         setDrafts(prev => ({
             ...prev,
             [problemId]: {
-                code: value || "",
-                language:
-                    languages.find(item => item.value === selectedLanguage)?.apiValue
-                    || "c++"
+                ...prev[problemId],
+                languages: {
+                ...prev[problemId]?.languages,
+                [language.apiValue]: {
+                    ...prev[problemId]?.languages?.[language.apiValue],
+                    code: value || "",
+                    language: language.apiValue
+                }
+            }
             }
         }));
     };
 
     const handleLanguageChange = (value) => {
-        if (!problemId) return;
+    const language = languages.find(item => item.value === value);
+    if (!language) return;
 
-        const language = languages.find(item => item.value === value);
-        if (!language) return;
-
-        setSelectedLanguage(value);
-
-        setDrafts(prev => {
-            const existing = prev[problemId];
-
-            return {
-                ...prev,
-                [problemId]: {
-                    code: existing?.language === language.apiValue
-                        ? existing.code
-                        : getInitialCode(problem, value),
-                    language: language.apiValue
-                }
-            };
-        });
-    };
+    setSelectedLanguage(value);
+};
 
     // Run code against contest test cases
     const handleRun = async () => {
@@ -245,16 +318,37 @@ console.log("FIRST PROBLEM:", data.questions?.[0]?.problem);
                 ...prev,
                 [problemId]: data.result
             }));
-
+console.log("Contest submission result:", data.result);
             setCurrentScore(data.result.currentScore);
+            if (data.result.status === "accepted") {
+    setAcceptedQuestions(prev => ({
+        ...prev,
+        [problemId]: true
+    }));
+}
+
+            // setDrafts(prev => ({
+            //     ...prev,
+            //     [problemId]: {
+            //         code: currentCode,
+            //         language: language.apiValue
+            //     }
+            // }));
 
             setDrafts(prev => ({
-                ...prev,
-                [problemId]: {
-                    code: currentCode,
-                    language: language.apiValue
-                }
-            }));
+    ...prev,
+    [problemId]: {
+        ...prev[problemId],
+        languages: {
+            ...prev[problemId]?.languages,
+            [language.apiValue]: {
+                ...prev[problemId]?.languages?.[language.apiValue],
+                code: currentCode,
+                language: language.apiValue
+            }
+        }
+    }
+}));
 
             setActiveTab("result");
         } catch (err) {
@@ -485,7 +579,7 @@ console.log("FIRST PROBLEM:", data.questions?.[0]?.problem);
                                     }`}
                                 >
                                     Q{index + 1}
-                                    {result?.status === "accepted" && " ✓"}
+                                    {acceptedQuestions[question.problemId] && " ✓"}
                                 </button>
                             );
                         })}
@@ -650,7 +744,7 @@ console.log("FIRST PROBLEM:", data.questions?.[0]?.problem);
                                     <span className="loading loading-spinner loading-xs"></span>
                                     Running...
                                 </>
-                            ) : "Run & Submit Test"}
+                            ) : "Run & Submit Code"}
                         </button>
                     </div>
 
