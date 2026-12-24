@@ -26,6 +26,7 @@ const ProblemPage = () => {
   const [submitResult, setSubmitResult] = useState(null);
   const [activeLeftTab, setActiveLeftTab] = useState('description');
   const [activeRightTab, setActiveRightTab] = useState('code');
+  const [activeMobileView, setActiveMobileView] = useState("problem");
   const editorRef = useRef(null);
   let {problemId}  = useParams();
 
@@ -91,6 +92,7 @@ const ProblemPage = () => {
       setRunResult(response.data);
       setLoading(false);
       setActiveRightTab('testcase');
+
       
     } catch (error) {
       console.error('Error running code:', error);
@@ -100,6 +102,7 @@ const ProblemPage = () => {
       });
       setLoading(false);
       setActiveRightTab('testcase');
+
     }
   };
 
@@ -119,12 +122,14 @@ const ProblemPage = () => {
 }
        setLoading(false);
        setActiveRightTab('result');
+
       
     } catch (error) {
       console.error('Error submitting code:', error);
       setSubmitResult(null);
       setLoading(false);
       setActiveRightTab('result');
+
     }
   };
 
@@ -156,9 +161,27 @@ const ProblemPage = () => {
   }
 
   return (
-    <div className="h-screen flex bg-base-100">
+    <div className="h-[100dvh] min-h-0 flex flex-col lg:flex-row bg-base-100 overflow-hidden">
+      {/* Mobile View Switcher */}
+<div className="grid grid-cols-2 gap-2 p-2 bg-base-200 lg:hidden">
+  <button
+    className={`btn btn-sm ${activeMobileView === 'problem' ? 'btn-primary' : 'btn-ghost'}`}
+    onClick={() => setActiveMobileView('problem')}
+  >
+    Problem
+  </button>
+
+  <button
+    className={`btn btn-sm ${activeMobileView === 'editor' ? 'btn-primary' : 'btn-ghost'}`}
+    onClick={() => setActiveMobileView('editor')}
+  >
+    Code Editor
+  </button>
+</div>
       {/* Left Panel */}
-      <div className="w-1/2 flex flex-col border-r border-base-300">
+      <div className={`w-full lg:w-1/2 min-h-0 flex-col border-r border-base-300 ${
+  activeMobileView === 'problem' ? 'flex' : 'hidden'
+} lg:flex`}>
         {/* Left Tabs */}
         <div className="tabs tabs-bordered bg-base-200 px-4">
           <button 
@@ -284,7 +307,9 @@ const ProblemPage = () => {
       </div>
 
       {/* Right Panel */}
-      <div className="w-1/2 flex flex-col">
+      <div className={`w-full lg:w-1/2 min-h-0 h-full flex-col ${
+  activeMobileView === 'editor' ? 'flex' : 'hidden'
+} lg:flex`}>
         {/* Right Tabs */}
         <div className="tabs tabs-bordered bg-base-200 px-4">
           <button 
@@ -308,9 +333,9 @@ const ProblemPage = () => {
         </div>
 
         {/* Right Content */}
-        <div className="flex-1 flex flex-col">
+        <div className="flex-1 min-h-0 flex flex-col">
           {activeRightTab === 'code' && (
-            <div className="flex-1 flex flex-col">
+            <div className="flex-1 min-h-0 flex flex-col">
               {/* Language Selector */}
               <div className="flex justify-between items-center p-4 border-b border-base-300">
                 <div className="flex gap-2">
@@ -327,7 +352,7 @@ const ProblemPage = () => {
               </div>
 
               {/* Monaco Editor */}
-              <div className="flex-1">
+              <div className="flex-1 min-h-0">
                 <Editor
                   height="100%"
                   language={getLanguageForMonaco(selectedLanguage)}
