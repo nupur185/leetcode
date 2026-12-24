@@ -351,6 +351,11 @@ console.log("Contest submission result:", data.result);
 }));
 
             setActiveTab("result");
+
+// Automatically show result on mobile/tablet
+if (window.innerWidth < 1024) {
+    setActiveMobileView("problem");
+}
         } catch (err) {
             setError(
                 err.response?.data?.message ||
@@ -483,7 +488,7 @@ console.log("Contest submission result:", data.result);
         <div className="h-screen overflow-hidden bg-base-100 text-base-content flex flex-col">
 
             {/* Header */}
-            <header className="h-16 shrink-0 px-4 md:px-6 border-b border-base-300 flex items-center justify-between gap-3">
+            {/* <header className="h-16 shrink-0 px-4 md:px-6 border-b border-base-300 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                     <h1 className="font-bold text-lg truncate">
                         {contest.title}
@@ -513,7 +518,50 @@ console.log("Contest submission result:", data.result);
                         {finalSubmitting ? "Submitting..." : "Finish Contest"}
                     </button>
                 </div>
-            </header>
+            </header> */}
+
+
+
+{/* Header */}
+<header className="shrink-0 min-h-16 px-3 sm:px-4 md:px-6 py-2 border-b border-base-300 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+
+    {/* Contest title */}
+    <div className="min-w-0">
+        <h1 className="font-bold text-base sm:text-lg truncate">
+            {contest.title}
+        </h1>
+        <p className="text-xs text-base-content/60">
+            {questions.length} Questions
+        </p>
+    </div>
+
+    {/* Score, Timer and Submit */}
+    <div className="flex items-center justify-between sm:justify-end gap-3">
+
+        <div className="text-center shrink-0">
+            <p className="text-xs text-base-content/60">Your Score</p>
+            <p className="font-bold text-sm sm:text-base">
+                {currentScore}
+            </p>
+        </div>
+
+        <div className={`font-mono font-bold text-base sm:text-lg ${
+            remainingTime <= 300 ? "text-error" : "text-success"
+        }`}>
+            {formatTime(remainingTime)}
+        </div>
+
+        <button
+            onClick={handleFinalSubmit}
+            disabled={remainingTime <= 0 || finalSubmitting}
+            className="btn btn-primary btn-xs sm:btn-sm whitespace-nowrap"
+        >
+            {finalSubmitting ? "Submitting..." : "Finish Contest"}
+        </button>
+
+    </div>
+</header>
+
 
 {/* Mobile Problem / Code Switcher */}
 <div className="lg:hidden shrink-0 grid grid-cols-2 gap-2 p-2 border-b border-base-300 bg-base-100">
@@ -564,7 +612,7 @@ console.log("Contest submission result:", data.result);
     } lg:flex`}
 >
                     {/* Question navigation */}
-                    <div className="flex shrink-0 gap-2 p-3 border-b border-base-300 overflow-x-auto">
+                    {/* <div className="flex shrink-0 gap-2 p-3 border-b border-base-300 overflow-x-auto">
                         {questions.map((question, index) => {
                             const result = results[question.problemId];
 
@@ -583,7 +631,33 @@ console.log("Contest submission result:", data.result);
                                 </button>
                             );
                         })}
-                    </div>
+                    </div> */}
+
+
+{/* Question navigation */}
+<div className="flex shrink-0 gap-1.5 p-1.5 border-b border-base-300 overflow-x-auto">
+    {questions.map((question, index) => {
+        const isAccepted = acceptedQuestions[question.problemId];
+
+        return (
+            <button
+                key={question.problemId}
+                onClick={() => setActiveIndex(index)}
+                className={`min-w-12 h-8 px-2 rounded-lg shrink-0 text-sm font-semibold transition-colors ${
+                    activeIndex === index
+                        ? "bg-primary text-primary-content"
+                        : isAccepted
+                            ? "bg-success/15 text-success border border-success/30"
+                            : "bg-base-200 text-base-content hover:bg-base-300"
+                }`}
+            >
+                Q{index + 1}
+                {isAccepted && " ✓"}
+            </button>
+        );
+    })}
+</div>
+
 
                     {/* Description tabs */}
                     <div className="tabs tabs-bordered px-3 shrink-0">
