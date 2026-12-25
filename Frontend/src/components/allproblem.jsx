@@ -59,7 +59,7 @@ const difficulties = ["All", "Easy", "Medium", "Hard"];
 
 function AllProblem() {
   const navigate = useNavigate();
-  const { isAuthenticated } = useSelector((state) => state.auth);
+  const { isAuthenticated, user } = useSelector((state) => state.auth);
 
   const [problems, setProblems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -150,16 +150,29 @@ function AllProblem() {
     }
 
     if (sortBy === "title") {
-      result.sort((a, b) => a.title.localeCompare(b.title));
-    } else if (sortBy === "difficulty") {
-      const order = { Easy: 1, Medium: 2, Hard: 3 };
-      result.sort(
-        (a, b) =>
-          (order[a.difficulty] || 4) - (order[b.difficulty] || 4)
-      );
-    } else if (sortBy === "newest") {
-      result.reverse();
+  result.sort((a, b) =>
+    (a.title || "").localeCompare(b.title || "")
+  );
+} else if (sortBy === "difficulty") {
+  const order = {
+    easy: 1,
+    medium: 2,
+    hard: 3,
+  };
+
+  result.sort((a, b) => {
+    const difficultyA = order[a.difficulty?.toLowerCase()] || 4;
+    const difficultyB = order[b.difficulty?.toLowerCase()] || 4;
+
+    if (difficultyA !== difficultyB) {
+      return difficultyA - difficultyB;
     }
+
+    return (a.title || "").localeCompare(b.title || "");
+  });
+} else if (sortBy === "newest") {
+  result.reverse();
+}
 
     return result;
   }, [problems, search, selectedTag, selectedDifficulty, sortBy]);
@@ -172,6 +185,18 @@ function AllProblem() {
 
     navigate(`/problem/${problemId}`);
   };
+
+  const handleProtectedAction = (section, redirectTo = '/') => {
+  if (!isAuthenticated) {
+    setShowLoginModal(true);
+    setMobileSidebar(false);
+    return;
+  }
+
+  navigate(redirectTo, {
+    state: section ? { activeSection: section } : undefined
+  });
+};
 
   const handleLogin = () => {
     setShowLoginModal(false);
@@ -265,17 +290,23 @@ function AllProblem() {
                 <span>Library</span>
               </div>
 
-              <button className="w-full flex items-center gap-4 px-4 py-3 rounded-lg hover:bg-gray-100 transition">
+              <button 
+              onClick={() => handleProtectedAction('Quest')}
+              className="w-full flex items-center gap-4 px-4 py-3 rounded-lg hover:bg-gray-100 transition">
                 <Swords size={21} />
                 <span>Quest</span>
               </button>
 
-              <button className="w-full flex items-center gap-4 px-4 py-3 rounded-lg hover:bg-gray-100 transition">
+              <button
+              onClick={() => handleProtectedAction('Explore')}
+              className="w-full flex items-center gap-4 px-4 py-3 rounded-lg hover:bg-gray-100 transition">
                 <BookOpen size={21} />
                 <span>Explore</span>
               </button>
 
-              <button className="w-full flex items-center gap-4 px-4 py-3 rounded-lg hover:bg-gray-100 transition">
+              <button 
+              onClick={() => handleProtectedAction('Study Plan')}
+              className="w-full flex items-center gap-4 px-4 py-3 rounded-lg hover:bg-gray-100 transition">
                 <GraduationCap size={21} />
                 <span>Study Plan</span>
               </button>
@@ -637,18 +668,22 @@ function AllProblem() {
                 <p className="text-xs text-amber-700 mb-1">
                   YOUR BALANCE
                 </p>
-                <p className="text-2xl font-bold text-amber-700">0</p>
+                <p className="text-2xl font-bold text-amber-700">{isAuthenticated ? (user?.coin ?? 0) : 0}</p>
               </div>
               <Coins size={34} className="text-amber-500" />
             </div>
 
             <div className="flex items-center justify-between mt-5">
-              <button className="text-emerald-600 text-sm font-medium flex items-center gap-1 hover:underline">
+              <button 
+              onClick={() => handleProtectedAction(null, '/redeem')}
+              className="text-emerald-600 text-sm font-medium flex items-center gap-1 hover:underline">
                 <Gift size={16} />
                 Redeem
               </button>
 
-              <button className="text-gray-400 text-xs hover:text-gray-700">
+              <button 
+              onClick={() => handleProtectedAction(null, '/redeem')}
+              className="text-gray-400 text-xs hover:text-gray-700">
                 Rules
               </button>
             </div>
@@ -689,7 +724,7 @@ function AllProblem() {
             </h2>
 
             <p className="text-gray-500 text-sm leading-6 mb-7">
-              Please sign in to access this problem, write code, and track your progress.
+              Please sign in to access this feature and continue your coding journey.
             </p>
 
             <button
