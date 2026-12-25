@@ -28,6 +28,8 @@ import {
   // Gift,
   // SlidersHorizontal,
   RotateCcw,
+  Package,
+  ShoppingBag,
 } from 'lucide-react';
 import Notes from '../components/Notes';
 
@@ -76,6 +78,9 @@ const handleFavourite = async (problemId) => {
   const [activeSection, setActiveSection] = useState(
     location.state?.activeSection || 'All Questions'
 );
+const [orders, setOrders] = useState([]);
+const [ordersLoading, setOrdersLoading] = useState(false);
+const [ordersError, setOrdersError] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -125,6 +130,28 @@ const handleFavourite = async (problemId) => {
       setSolvedProblems([]);
     }
   };
+
+  useEffect(() => {
+  if (activeSection !== 'Orders') return;
+
+  const fetchOrders = async () => {
+    try {
+      setOrdersLoading(true);
+      setOrdersError('');
+
+      const { data } = await axiosClient.get('/store/my-orders');
+
+      setOrders(data.orders || []);
+    } catch (error) {
+      console.error('Error fetching orders:', error);
+      setOrdersError('Failed to load your orders.');
+    } finally {
+      setOrdersLoading(false);
+    }
+  };
+
+  fetchOrders();
+}, [activeSection]);
 
   useEffect(() => {
     fetchProblems();
@@ -677,6 +704,8 @@ const allTags = useMemo(() => {
         ? (<ProgressDashboard />)
         : activeSection === 'Notes'
         ? 'Your personal space for DSA notes, ideas and learning.'
+        : activeSection === 'Orders'
+        ? 'Track your redeemed rewards and delivery status.'
         : 'This section is coming soon.'}
     </p>
   </div>
@@ -1005,7 +1034,95 @@ const allTags = useMemo(() => {
       )}
 
     </>
-  ) : (
+  ) : activeSection === 'Orders' ? (
+  <section className="bg-base-100 border border-base-300 rounded-2xl p-6 sm:p-8">
+
+    <div className="flex items-center gap-3 mb-5">
+      <Package size={24} className="text-amber-600" />
+      <h2 className="text-xl font-bold">Your Orders</h2>
+    </div>
+
+    {ordersLoading && (
+      <p className="text-center py-9">
+        Loading your orders...
+      </p>
+    )}
+
+    {ordersError && (
+      <p className="text-center py-9 text-error">
+        {ordersError}
+      </p>
+    )}
+
+    {!ordersLoading && !ordersError && orders.length === 0 && (
+      <div className="text-center py-9">
+        <div className="w-16 h-16 mx-auto rounded-full bg-base-200 flex items-center justify-center">
+          <ShoppingBag size={28} className="text-base-content/50" />
+        </div>
+
+        <h3 className="font-semibold mt-4">
+          No orders yet
+        </h3>
+
+        <p className="text-sm text-base-content/60 mt-2">
+          Redeem a product to see your order details and delivery status.
+        </p>
+
+        <button
+          onClick={() => navigate('/redeem')}
+          className="btn btn-outline btn-sm mt-5"
+        >
+          Visit Store
+        </button>
+      </div>
+    )}
+
+    {!ordersLoading && !ordersError && orders.length > 0 && (
+      <div className="space-y-4">
+        {orders.map((order) => (
+          <div
+            key={order._id}
+            className="border border-base-300 rounded-xl p-4 sm:p-5"
+          >
+            <div className="flex flex-wrap justify-between gap-3">
+              <div>
+                <h3 className="font-bold">
+                  {order.productName}
+                </h3>
+
+                <p className="text-sm text-base-content/60 mt-1">
+                  Quantity: {order.quantity}
+                </p>
+              </div>
+
+              <span className="badge badge-warning capitalize">
+                {order.status}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap justify-between gap-3 mt-4 text-sm">
+              <p className="text-base-content/60">
+                Ordered: {new Date(order.orderedAt).toLocaleDateString('en-IN')}
+              </p>
+
+              <p className="font-semibold text-amber-600 flex items-center gap-1">
+                {order.coinsUsed.toLocaleString('en-IN')}
+                <Coins size={15} />
+              </p>
+            </div>
+
+            {order.receivedAt && (
+              <p className="text-sm text-success mt-2">
+                Received on: {new Date(order.receivedAt).toLocaleDateString('en-IN')}
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+    )}
+
+  </section>
+) : (
     /* PLACEHOLDER FOR FUTURE PAGES */
     <div className="bg-base-100 border border-base-300 rounded-2xl py-20 px-5 text-center">
       <div className="w-16 h-16 rounded-full bg-base-200 flex items-center justify-center mx-auto mb-4">
