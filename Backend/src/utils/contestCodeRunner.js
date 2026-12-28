@@ -1,6 +1,17 @@
 
 const axios = require('axios');
 
+const normalizeOutput = (output = '') => {
+    return String(output)
+        .replace(/\\n/g, '\n')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .trim()
+        .split('\n')
+        .map(line => line.trim().replace(/\s+/g, ' '))
+        .join('\n');
+};
+
 const extMap = {
     cpp: 'cpp',
     python: 'py',
@@ -64,8 +75,8 @@ console.log("CODE:", code);
                 const stdout = data.stdout || '';
                 const stderr = data.stderr || '';
 
-                const actual = stdout.trim();
-                const expected = test.output.trim();
+                const actual = normalizeOutput(stdout);
+const expected = normalizeOutput(test.output);
 
                 const executionTime =
                     parseFloat(data.executionTime) || 0;

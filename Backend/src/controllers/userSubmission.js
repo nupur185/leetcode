@@ -4,6 +4,17 @@ const Submission= require("../models/submission");
 const User= require("../models/user");
 const {getLanguageById,submitBatch,submitToken}= require("../utils/problemUtility");
 
+const normalizeOutput = (output = '') => {
+    return String(output)
+        .replace(/\\n/g, '\n')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .trim()
+        .split('\n')
+        .map(line => line.trim().replace(/\s+/g, ' '))
+        .join('\n');
+};
+
 const extMap = {
       cpp: 'cpp',
       python: 'py',
@@ -18,6 +29,7 @@ const submitCode= async (req,res)=> {
         const problemId= req.params.id;
 
         const {code, language} = req.body;
+        const lang = language.toLowerCase();
 
         if(!userId || !code || !problemId || !language) 
             return res.status(400).send("some field missing");
@@ -30,7 +42,7 @@ const submitCode= async (req,res)=> {
     if (!ext) {
       return res.status(400).send('Unsupported language');
     }
-    const fileName = `index.${ext}`;
+    const fileName = lang === 'java' ? 'Main.java' : `index.${ext}`;
 
 const allTestCases = [...problem.visibleTestCases, ...problem.hiddenTestCases];
     const totalTestCases = allTestCases.length;
@@ -78,8 +90,8 @@ const allTestCases = [...problem.visibleTestCases, ...problem.hiddenTestCases];
         const executionTime = parseFloat(data.executionTime) || 0;
         const memoryUsed = parseInt(data.memoryUsed) || 0;
 
-        const expected = test.output.trim();
-        const actual = stdout.trim();
+        const expected = normalizeOutput(test.output);
+        const actual = normalizeOutput(stdout);
         const passed = data.status === 'success' && actual === expected;
 
         if (passed) {
@@ -194,6 +206,7 @@ const runCode= async (req,res)=> {
         const problemId= req.params.id;
 
         const {code, language} = req.body;
+        const lang = language.toLowerCase();
 
         if(!userId || !code || !problemId || !language) 
             return res.status(400).send("some field missing");
@@ -207,7 +220,7 @@ const runCode= async (req,res)=> {
         if (!ext) {
       return res.status(400).send('Unsupported language');
     }
-    const fileName = `index.${ext}`;
+    const fileName = lang === 'java' ? 'Main.java' : `index.${ext}`;
 
          let testCasesPassed = 0;
     let runtime = 0;
@@ -253,8 +266,8 @@ console.log("INPUT NORMALIZED:", JSON.stringify(
         const executionTime = parseFloat(data.executionTime) || 0; // in seconds
         const memoryUsed = parseInt(data.memoryUsed) || 0;
       console.log(stdout);
-        const expected = test.output.trim();
-        const actual = stdout.trim();
+        const expected = normalizeOutput(test.output);
+        const actual = normalizeOutput(stdout);
         const passed = data.status === 'success' && actual === expected;
 
         if (passed) {
@@ -272,7 +285,7 @@ console.log("INPUT NORMALIZED:", JSON.stringify(
 
          testResults.push({
           passed,
-          stdout,
+          stdout: actual,
           stderr,
           executionTime,
           memory: memoryUsed,
@@ -316,15 +329,3 @@ console.log("INPUT NORMALIZED:", JSON.stringify(
 module.exports= {submitCode, runCode};
 
 
-//TestResult is sending me data like:
-//  language_id: 54,
-//  stdin: '2 3'
-//  expected_output: '5',
-//  status_id: 3,
-//  created_at: 
-//  finished _at:
-//  time: 
-//  stderr:
-//  memory: 
-//  token:
-//  ....................... so on.... 

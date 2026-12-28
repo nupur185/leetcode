@@ -6,6 +6,18 @@ const Submission = require('../models/submission');
 const solutionVideo= require('../models/solutionVideo');
 const SolutionVideo = require('../models/solutionVideo');
 
+
+const normalizeOutput = (output = '') => {
+    return String(output)
+        .replace(/\\n/g, '\n')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .trim()
+        .split('\n')
+        .map(line => line.trim().replace(/\s+/g, ' '))
+        .join('\n');
+};
+
 const createProblem= async(req,res) => {
     const {title, description, difficulty, tags, visibleTestCases, hiddenTestCases, startCode, referenceSolution, problemCreator} = req.body;
     try {
@@ -58,7 +70,18 @@ const createProblem= async(req,res) => {
 console.log(`Stdout for ${language}:`, data.stdout);
 console.log(`Stderr for ${language}:`, data.stderr);
 
-            if (data.status !== 'success' || stdout.trim() !== testCase.output.trim()) {
+console.log("Expected raw:", JSON.stringify(testCase.output));
+console.log("Actual raw:", JSON.stringify(stdout));
+
+console.log("Expected normalized:", JSON.stringify(normalizeOutput(testCase.output)));
+console.log("Actual normalized:", JSON.stringify(normalizeOutput(stdout)));
+
+console.log(
+    "Comparison:",
+    normalizeOutput(stdout) === normalizeOutput(testCase.output)
+);
+
+            if (data.status !== 'success' || normalizeOutput(stdout) !== normalizeOutput(testCase.output)) {
             const errorMsg = stderr || (data.status !== 'success' ? 'Execution error' : 'Output mismatch');
             // For hidden test cases, don't expose input in error (optional)
             const testInput = testCase.isHidden ? '(hidden)' : testCase.input;
@@ -82,54 +105,6 @@ console.log(`Stderr for ${language}:`, data.stderr);
     }
     catch(err) {res.status(400).send("Error: "+err);}
 }
-
-
-// const updateProblem= async(req,res) => {
-//     const {id} = req.params;
-//     const {title, description, difficulty, tags, visibleTestCases, hiddenTestCases, startCode, referenceSolution, problemCreator} = req.body;
-
-//     try {
-
-//         if(!id) {return res.status(400).send("Missing Id Field");}
-//         const DsaProblem= await Problem.findById(id);
-//         if(!DsaProblem) {
-//             return res.status(404).send("ID not present in Server");
-//         }
-
-//         for(const {language, completeCode} of referenceSolution) {
-//             const languageId= getLanguageById(language);
-
-//             const submissions= visibleTestCases.map((testcase)=> ({ 
-//                 source_code: completeCode,
-//                 language_id: languageId,
-//                 stdin: testcase.input,
-//                 expected_output: testcase.output
-//             }));
-
-//             const submitResult= await submitBatch(submissions);
-//             console.log(submitResult);
-
-//             const resultToken= submitResult.map((value)=> value.token); 
-//             const testResult= await submitToken(resultToken);
-
-//             console.log(testResult);
-
-//             for(const test of testResult) {
-//                 if(test.status_id!=3) {
-//                     return res.status(400).send("Error occured");
-//                 }
-//             }
-
-//         }
-
-//         const newProblem=  await Problem.findByIdAndUpdate(id, {...req.body}, {runValidators: true, new: true});  //new, to return new document after update
-//         res.status(200).send(newProblem);
-//     }
-//     catch(err) {
-//         res.status(500).send("Error: "+err);
-//     }
-// }
-
 
 
 const updateProblem = async (req, res) => {
@@ -228,9 +203,9 @@ const updateProblem = async (req, res) => {
                     console.log(`Stderr for ${language}:`, data.stderr);
 
                     if (
-                        data.status !== 'success' ||
-                        stdout.trim() !== testCase.output.trim()
-                    ) {
+    data.status !== 'success' ||
+    normalizeOutput(stdout) !== normalizeOutput(testCase.output)
+) {
 
                         const errorMsg = stderr ||
                             (data.status !== 'success'
