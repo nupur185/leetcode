@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import axiosClient from '../utils/axiosClient';
 import { useNavigate } from 'react-router';
-
+import { useState } from 'react';
 // Zod schema matching the problem schema  (data validation)
 const problemSchema = z.object({
   title: z.string().min(1, 'Title is required'),
@@ -56,6 +56,7 @@ const problemSchema = z.object({
 
 function AdminPanel() {
   const navigate = useNavigate();
+  const [isCreating, setIsCreating] = useState(false);
   const {
     register,
     control,
@@ -98,12 +99,16 @@ function AdminPanel() {
   });
 
   const onSubmit = async (data) => {
+    if (isCreating) return;
     try {
+      setIsCreating(true);
       await axiosClient.post('/problem/create', data);
       alert('Problem created successfully!');
       navigate('/');
     } catch (error) {
       alert(`Error: ${error.response?.data?.message || error.message}`);
+    } finally {
+        setIsCreating(false);
     }
   };
 
@@ -325,8 +330,15 @@ function AdminPanel() {
           </div>
         </div>
 
-        <button type="submit" className="btn btn-primary w-full">
-          Create Problem
+        <button type="submit" disabled={isCreating} className="btn btn-primary w-full">
+          {isCreating ? (
+        <>
+            <span className="loading loading-spinner loading-sm"></span>
+            Creating Problem...
+        </>
+    ) : (
+        'Create Problem'
+    )}
         </button>
       </form>
     </div>
