@@ -59,7 +59,7 @@ const createProblem= async(req,res) => {
                 'x-rapidapi-host': 'onecompiler-apis.p.rapidapi.com',
                 'Content-Type': 'application/json',
               },
-              timeout: 15000,
+              timeout: 50000,
             }
           );
              const data = response.data;
